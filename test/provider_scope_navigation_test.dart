@@ -49,7 +49,7 @@ void main() {
     await tester.tap(find.text('VER HISTÓRICO DE VENDAS'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Histórico de Vendas'), findsOneWidget);
+    expect(find.text('Histórico de Vendas (últimos 12 meses)'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
