@@ -30,6 +30,7 @@ dev_dependencies:
   flutter_launcher_icons: ^0.13.1 # Adicione esta linha
   isar_community_generator: ^3.3.2
   build_runner: ^2.4.13
+  crypto: ^3.0.7
 
 flutter:
   uses-material-design: true

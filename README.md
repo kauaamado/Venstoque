@@ -18,6 +18,8 @@ sincroniza os dados com o Supabase.
 - Isolamento dos dados por empresa.
 - Sincronização automática no início, ao retornar ao aplicativo e sob demanda.
 - Indicador visual de sincronização e pull-to-refresh nas telas principais.
+- Outbox local durável, cursores de sincronização e reconciliação de conflitos.
+- Histórico remoto paginado para períodos anteriores ao histórico local.
 
 ## Arquitetura
 
@@ -35,9 +37,48 @@ Screen/Widget -> Provider -> Isar -> SyncService -> Supabase
 - O pull considera o Supabase a fonte da verdade para registros sem alterações
   locais pendentes.
 - O tenant é obtido de `currentUser.appMetadata['empresa_id']`.
+- `SyncStateLocal` guarda o cursor, o cutoff e a fase do bootstrap.
+- `SyncMutationLocal` funciona como outbox persistente com `operationId`,
+  payload, versão base e tentativas.
+- `SyncWorker` executa migração e pruning do Isar em isolate usando apenas dados
+  serializáveis.
+- `SessionCoordinator` tenta sincronizar pendências antes de limpar o tenant no
+  logout.
 
 O suporte offline atual é destinado a Android, iOS e desktop. A execução web
 não faz parte do escopo da camada Isar nesta versão.
+
+O bootstrap prepara o banco local quando ainda não há clientes ou produtos. O
+`SyncController` também agenda uma sincronização após o primeiro frame e no
+retorno ao foreground depois de 60 segundos desde a última tentativa. O botão
+de sincronização e o pull-to-refresh continuam disponíveis para execução manual.
+
+## Backend Sync V2
+
+As migrations em `supabase/migrations/` definem o backend do Sync V2:
+
+- `20260805110000_snapshot_existing_domain.sql` documenta o schema de domínio;
+- `20260805120000_add_sync_v2_backend.sql` adiciona versionamento, change log,
+  outbox remota, RLS, cursores e RPCs de sincronização;
+- `20260806015327_sync_v2_stock_history.sql` adiciona operações de estoque e
+  histórico remoto por período.
+
+O fluxo de venda usa `create_sale_graph` para inserir venda, itens e parcelas e
+baixar estoque na mesma transação PostgreSQL. Movimentos de estoque usam
+`sync_apply_stock_batch`. As RPCs validam o tenant em
+`auth.jwt()->'app_metadata'->>'empresa_id'`; não use `user_metadata` para
+autorização.
+
+Para validar as migrations em um banco local com Supabase CLI e Docker:
+
+```sh
+supabase db reset --local --no-seed
+supabase test db
+supabase db advisors --local
+```
+
+Não aplique migrations ou mutações contra produção. O ambiente Dev deve ser
+validado antes de qualquer promoção.
 
 ## Tecnologias principais
 
@@ -106,6 +147,16 @@ dart run tool/migrate_legacy.dart \
 O arquivo de dados e a chave de migração são ignorados pelo Git. Não execute a
 migração enquanto o aplicativo estiver sincronizando o mesmo tenant.
 
+Para auditar o export antes de qualquer correção, use
+`tool/audit_legacy_sales.dart`. A auditoria compara a projeção normalizada com o
+snapshot remoto, reconstrói pagamentos em centavos e grava relatórios privados
+sem escrever no Supabase por padrão. Ambiguidades sem evidência ficam para
+revisão humana.
+
+O catálogo bruto só pode ser enviado com `--catalog-raw` e
+`--confirm-sha256 <hash-exato>`. A migration correspondente mantém os dados no
+schema privado `app_private` e exige credencial administrativa fora do app.
+
 ## Variáveis de ambiente
 
 Crie um arquivo `.env` na raiz do projeto:
@@ -140,6 +191,15 @@ flutter analyze
 flutter test -j 1
 ```
 
+Para alterações que envolvam `tool/` ou migrations, inclua também:
+
+```sh
+dart format --output=none --set-exit-if-changed lib test tool
+supabase test db
+supabase db advisors --local
+git diff --check
+```
+
 Para uma prova manual completa:
 
 1. Entre com um usuário que tenha `app_metadata.empresa_id` válido.
@@ -150,6 +210,14 @@ Para uma prova manual completa:
 6. Reinicie o aplicativo e confirme a restauração da sessão e dos dados.
 
 Não execute testes de mutação ou reconciliação contra produção.
+
+## Documentação de agentes
+
+- `AGENTS.md`: regras de trabalho e arquitetura confirmada pelo código.
+- `CONTEXTO-CODEX.md`: contexto operacional desta retomada.
+- `MEMORY.md`: memória de longo prazo e estado observado em 27/10/2026.
+- `context.md`: referência técnica resumida; partes antigas devem ser
+  confirmadas no código antes de serem usadas.
 
 ## Estrutura do projeto
 

@@ -1,78 +1,132 @@
+# Referência técnica do Venstoque
 
-# Estrutura do Projeto Venstoque
+Este arquivo é uma referência resumida para pessoas e agentes. O código real,
+as migrations e os testes têm precedência. Regras operacionais ficam em
+`AGENTS.md`; o contexto da retomada fica em `CONTEXTO-CODEX.md` e `MEMORY.md`.
 
-**pubspec.yaml**: Arquivo de configuração do projeto. Deve conter as dependências: `supabase_flutter` para conexão com o backend, `provider` para gerência de estado, `intl` para formatação de moeda brasileira e datas, `fl_chart` para os gráficos do dashboard e `google_fonts` para a identidade visual.
+## Produto e arquitetura
 
-**README.md**: Documentação contendo o guia de configuração do banco de dados Supabase. Deve incluir os comandos SQL para criação das tabelas (`clientes`, `produtos`, `vendas`, `itens_venda`, `parcelas`, `entradas_estoque`) e as políticas de RLS (Row Level Security).
+Venstoque é um app Flutter em português do Brasil para clientes, produtos,
+estoque, vendas e contas a receber.
 
-**lib/main.dart**: O ponto de entrada do app. Realiza a inicialização do `Supabase.initialize` com a URL e Anon Key. Configura o `MultiProvider` que engloba o app com `AuthProvider`, `StockProvider`, `CustomerProvider` e `SaleProvider`. Define o `MaterialApp` com o tema personalizado (cores verde esmeralda e cinza escuro) e a rota inicial para o Dashboard ou Login.
+```text
+Tela/Widget -> Provider -> Isar local -> SyncService -> Supabase
+```
 
-**lib/models/cliente_model.dart**: Classe que reflete a tabela `clientes`. Atributos: `id`, `nome`, `celular`, `referencia`, `bairro`. Inclui os métodos `fromMap` e `toMap` para conversão de dados do Supabase.
+- `AuthGate` exige sessão Supabase e resolve o tenant por
+  `user.appMetadata['empresa_id']`.
+- A UI usa providers para ler e gravar no Isar.
+- Isar Community mantém dados locais, mutations da outbox e conflitos.
+- O suporte offline da camada Isar cobre Android, iOS e desktop; web fica fora
+  desse escopo.
+- Material 3, tema escuro, orientação retrato e locale `pt_BR` são padrões do
+  produto.
 
-**lib/models/produto_model.dart**: Representa a tabela `produtos`. Campos: `id`, `tipo`, `modelo`, `complemento`, `fornecedor`, `precoCusto`, `valorVenda`, `quantidadeEstoque`. Inclui um getter `isLowStock` que retorna verdadeiro se a quantidade for menor ou igual a 3, facilitando alertas na UI.
+## Código por responsabilidade
 
-**lib/models/venda_model.dart**: Modelo para a tabela `vendas`. Contém `id`, `clienteId`, `dataVenda`, `valorTotal`, `tipoPagamento` (Enum: a_vista, parcelado, fiado) e `status`.
+- `lib/main.dart`: bootstrap, dotenv, Supabase, Isar, autenticação, providers e
+  navegação.
+- `lib/models/local/`: collections Isar e código gerado.
+- `lib/models/`: DTOs e relatórios usados pela UI e pela sincronização.
+- `lib/providers/`: clientes, estoque, vendas, autenticação e sync.
+- `lib/services/`: banco local, sessão, vendas, estoque, `SyncService` e
+  `SyncWorker`.
+- `lib/screens/`: login, dashboard, clientes, estoque, vendas, recebíveis e
+  histórico remoto.
+- `lib/widgets/`: componentes visuais compartilhados.
+- `lib/utils/`: cores, formatadores, busca e feedback.
+- `supabase/migrations/`: schema, RPCs, RLS e funções do backend.
+- `supabase/tests/database/`: testes pgTAP.
+- `tool/`: migração e auditoria de dados legados.
 
-**lib/models/item_venda_model.dart**: Modelo de ligação. Atributos: `id`, `vendaId`, `produtoId`, `quantidade`, `precoUnitario`, `custoUnitario`. Importante para manter o histórico de lucro mesmo se o preço do produto mudar no futuro.
+## Estado local e sincronização
 
-**lib/models/parcela_model.dart**: Representa a tabela `parcelas`. Atributos: `id`, `vendaId`, `numeroParcela`, `valor`, `dataVencimento`, `dataPagamento`, `status` (pendente ou pago).
+`SyncStateLocal` mantém fase do bootstrap, cursor de mudanças, cutoff, geração
+e timestamps. `SyncMutationLocal` guarda `operationId`, entidade, operação,
+IDs locais/remotos, payload, versão base, tentativas e estado.
+`SyncConflictLocal` mantém os snapshots local e remoto e a resolução.
 
-**lib/models/entrada_estoque_model.dart**: Modelo para registro de compras. Atributos: `id`, `produtoId`, `quantidadeComprada`, `custoUnitario`, `fornecedor`, `dataEntrada`.
+`SyncController.start()` agenda uma execução após o primeiro frame e outra no
+retorno ao foreground quando passaram pelo menos 60 segundos. `BootstrapGate`
+também tenta preparar o banco quando ainda não existem clientes ou produtos.
+O botão da AppBar e o pull-to-refresh continuam oferecendo sincronização
+manual.
 
-**lib/services/supabase_service.dart**: Classe singleton que expõe a instância do `SupabaseClient`. Contém métodos genéricos de CRUD simplificados para reutilização em outros services.
+`SyncWorker` usa isolate para migrar/prunar dados do Isar. Apenas strings,
+números, IDs e mapas serializáveis atravessam o isolate. `SessionCoordinator`
+tenta sincronizar mutations pendentes antes de limpar o tenant no logout.
 
-**lib/services/sale_service.dart**: **Arquivo Coração do App**. Contém a lógica de transação para registrar vendas.
+## Modelo de domínio
 
-1. `createSale`: Método que insere a `venda` e retorna o ID.
-2. `saveSaleItems`: Insere a lista de `itens_venda`.
-3. `decrementStock`: Para cada item vendido, chama um RPC (Stored Procedure) ou comando `update` para subtrair a quantidade da tabela `produtos`.
-4. `generateInstallments`: Se o pagamento não for 'a_vista', insere as linhas na tabela `parcelas`.
-Tudo envelopado em um bloco `try-catch` que garante a integridade dos dados.
+Tabelas principais: `empresas`, `clientes`, `produtos`, `vendas`,
+`itens_venda`, `parcelas`, `estoque` e objetos históricos.
 
-**lib/services/stock_service.dart**: Gerencia a lógica de inventário.
+- pagamentos: `a_vista`, `parcelado`, `fiado`;
+- parcelas/vendas: `pendente`, `pago`;
+- timestamps usam ISO 8601;
+- `parcelas.data_vencimento` é `date` civil no PostgreSQL;
+- valores vindos do Supabase devem ser convertidos defensivamente de `num`;
+- `ItemVendaModel.produtoNome` é somente apresentação;
+- não renomear colunas/tabelas/valores persistidos sem migration coordenada.
 
-1. `fetchProductStock`: Busca saldo atual.
-2. `registerEntry`: Realiza o fluxo solicitado: Insere em `entradas_estoque` e, em seguida, atualiza o registro do produto na tabela `produtos` somando a nova quantidade e atualizando o `preco_custo` e `fornecedor` conforme a última compra.
+Vendas locais usam transação Isar. O backend Sync V2 usa
+`create_sale_graph` para o grafo completo da venda e
+`sync_apply_stock_batch` para movimentos de estoque.
 
-**lib/providers/sale_provider.dart**: Gerencia o estado da "Carrinho de Vendas". Mantém uma lista temporária de `ItemVendaModel`, o cliente selecionado e o cálculo em tempo real do valor total. Possui o método `confirmSale` que invoca o `SaleService`.
+## Backend Supabase
 
-**lib/providers/stock_provider.dart**: Mantém o estado da lista de produtos e histórico de entradas. Notifica a UI quando um novo produto é adicionado ou quando uma entrada de estoque é concluída.
+Migrations do Sync V2 presentes no repositório:
 
-**lib/providers/customer_provider.dart**: Gerencia a lista de clientes, permitindo busca filtrada por nome ou bairro e atualização do estado após cadastros rápidos.
+- `20260805110000_snapshot_existing_domain.sql`;
+- `20260805120000_add_sync_v2_backend.sql`;
+- `20260806015327_sync_v2_stock_history.sql`.
 
-**lib/screens/dashboard/dashboard_screen.dart**: Tela inicial com cards informais. Utiliza `FutureBuilder` para buscar: Total Vendido (Sum de vendas no mês), Lucro Estimado (venda - custo nos itens_venda) e Total a Receber (Sum de parcelas pendentes). Exibe gráficos de pizza com o `fl_chart` para os "Top 3 Tipos de Produtos".
+Elas fornecem `row_version`, `updated_at`, `deleted_at`, tenant em
+`itens_venda`, change log, mutations, bootstrap/pull/histórico paginados,
+idempotência, RLS e RPCs de venda/estoque. A autorização usa
+`app_metadata.empresa_id` e `auth.uid()`; `user_metadata` não é autoridade.
 
-**lib/screens/stock/stock_management_screen.dart**: Tela com `DefaultTabController`.
+O projeto local estava vinculado ao ambiente **Venstoque Dev** pela ref
+`lztaijxiywgsgazyhtiq`. O vínculo não garante que o remoto esteja sincronizado
+com os arquivos locais. Consulte o estado remoto em modo somente leitura antes
+de propor ou aplicar uma migration.
 
-- Aba 1 (Saldo): Lista de produtos com busca. Se `quantidadeEstoque <= 0`, exibe tag vermelha; se baixo, laranja.
-- Aba 2 (Histórico): Lista cronológica de `entradas_estoque`.
-- FAB: Abre a tela de Cadastro de Entrada.
+## Dados legados
 
-**lib/screens/stock/register_entry_screen.dart**: Formulário para registrar compras. Inclui um `DropdownSearch` para selecionar produtos existentes. Campos: Quantidade, Custo, Fornecedor. Ao preencher o custo, exibe um campo sugerindo novo "Valor de Venda" se o custo for superior ao atual.
+`tool/migrate_legacy.dart` importa o export no Dev e deve começar com
+`--dry-run`. `tool/audit_legacy_sales.dart` compara `lib/data/db.json` com o
+snapshot remoto e gera relatórios privados sem escrita por padrão.
 
-**lib/screens/sales/new_sale_screen.dart**: **Tela Principal de Operação**. Implementada como um `PageView` ou `Stepper`:
+`tool/legacy_sales_audit_core.dart` valida a projeção normalizada.
+`tool/legacy_payment_audit_core.dart` reconstrói parcelas em centavos e envia
+ambiguidades para revisão humana. Anotações assistidas devem conter hashes e
+evidências que existam na origem.
 
-- Passo 1: Seleção do Cliente (com busca dinâmica).
-- Passo 2: Adição de produtos ao carrinho com seletor de quantidade e busca por nome/modelo.
-- Passo 3: Escolha do pagamento. Se selecionado "Parcelado" ou "Fiado", habilita o botão para "Gerenciar Parcelas".
-- Botão Finalizar: Dispara o processo do `SaleProvider`.
+`20260819224334_add_legacy_sales_raw_catalog.sql` e o teste correspondente
+estavam no worktree sem confirmação de aplicação remota. A catalogação bruta
+exige `--catalog-raw` e `--confirm-sha256 <hash-exato>`, além de credencial
+administrativa fora do aplicativo.
 
-**lib/screens/sales/installment_setup_screen.dart**: Tela dinâmica onde o usuário define o número de parcelas. Gera automaticamente uma lista de campos de data e valor. O usuário pode ajustar manualmente cada vencimento antes de salvar a venda.
+## Configuração e verificação
 
-**lib/screens/sales/receivables_screen.dart**: Tela de Contas a Receber. Lista todas as parcelas com status 'pendente'. Botão de "Check" para cada linha que, ao ser clicado, chama o `SaleService` para atualizar o status para 'pago' e gravar a `data_pagamento`.
+`.env` deve conter `SUPABASE_URL` e `SUPABASE_ANON_KEY`. `.env` e
+`.env.migration` são locais; nunca commitá-los ou expor as chaves.
 
-**lib/screens/customers/customer_list_screen.dart**: Visualização em lista dos clientes com atalho para WhatsApp (usando `url_launcher`) e botão para novo cadastro.
+```sh
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+dart format --output=none --set-exit-if-changed lib test tool
+flutter analyze
+flutter test -j 1
+```
 
-**lib/screens/customers/customer_form_screen.dart**: Formulário simples com validação para cadastrar ou editar Clientes (Nome, Celular, Referência, Bairro).
+Para migrations locais, com Supabase CLI e Docker:
 
-**lib/widgets/inventory_item_card.dart**: Componente visual para a lista de estoque. Mostra Nome do Modelo, Tipo e um Badge colorido indicando o nível de estoque.
+```sh
+supabase db reset --local --no-seed
+supabase test db
+supabase db advisors --local
+```
 
-**lib/widgets/sale_item_tile.dart**: Widget para exibir o item dentro do carrinho de compras, permitindo aumentar/diminuir quantidade ou remover com swipe (Dismissible).
-
-**lib/widgets/summary_card.dart**: Widget reutilizável para o Dashboard. Recebe título, valor, ícone e cor de fundo.
-
-**lib/utils/formatters.dart**: Funções utilitárias para formatar dinheiro (`R$ 0,00`) usando `NumberFormat.currency` e datas para o padrão brasileiro (`dd/mm/yyyy`).
-
-**lib/utils/constants.dart**: Define as cores da marca Venstoque, estilos de texto constantes e nomes das tabelas do Supabase para evitar erros de digitação.
-
-**lib/utils/validators.dart**: Contém lógicas de validação de formulários (CPF/CNPJ se necessário, campos obrigatórios, celular).
+Não testar mutações contra produção. Consulte `AGENTS.md` para as regras
+completas de segurança, Git, dependências e entrega.

@@ -60,3 +60,4 @@ app.*.map.json
 # Dados legados
 db.json
 database-model.json
+/lib/data/audit/
