@@ -723,6 +723,29 @@ copiados do arquivo legado.
   for (final item in customerReviews) {
     buffer.writeln('### Venda legada ${item.legacyId}');
     buffer.writeln();
+    final motivos = <String>[...item.blockers];
+    if (item is LegacyPaymentAssessment) motivos.addAll(item.reviewReasons);
+    if (motivos.isNotEmpty) {
+      buffer.writeln('- Motivo da Revisão: `' + motivos.join(', ') + '`');
+      for(var m in motivos) {
+        if(m == 'cliente_A_diverge_nome_historico_B') {
+          buffer.writeln('  - **O que afeta**: O Supabase não saberá para qual cliente enviar a venda.');
+          buffer.writeln('  - **Como resolver**: Verifique no app qual o cliente correto para essa venda, descubra o seu legacy_id (ID legado) e preencha nos campos abaixo. Caso o cliente realmente não exista, preencha com "Não há" e justifique.');
+        }
+        if(m == 'descricao_produto_vazia') {
+          buffer.writeln('  - **O que afeta**: Os itens da venda ficarão sem nome.');
+          buffer.writeln('  - **Como resolver**: Preencha qual era o produto correto dessa venda. Se não conseguir identificar, justifique.');
+        }
+        if(m == 'padrao_Nx_pode_ser_quantidade_de_produto') {
+          buffer.writeln('  - **O que afeta**: O pagamento pode ficar ambíguo (a inteligência não consegue distinguir se é quantidade de itens ou de parcelas).');
+          buffer.writeln('  - **Como resolver**: Especifique qual deve ser a decisão correta para essa revisão.');
+        }
+        if(m == 'multiplos_cronogramas_plausiveis') {
+          buffer.writeln('  - **O que afeta**: Existem várias formas de interpretar as parcelas dessa venda.');
+          buffer.writeln('  - **Como resolver**: Especifique qual deve ser a decisão correta para essa revisão (Ex.: manter_revisao_manual, gerar 2 parcelas de 10, etc).');
+        }
+      }
+    }
     buffer.writeln('- Data da venda (z): **${_reviewDate(item.raw['z'])}**');
     buffer.writeln('- Data de criação (v): ${_reviewDate(item.raw['v'])}');
     buffer.writeln('- Cliente referenciado em A: `${item.raw['A']}`');
@@ -744,6 +767,29 @@ copiados do arquivo legado.
   )) {
     buffer.writeln('### Venda legada ${item.legacyId}');
     buffer.writeln();
+    final motivos = <String>[...item.blockers];
+    if (item is LegacyPaymentAssessment) motivos.addAll(item.reviewReasons);
+    if (motivos.isNotEmpty) {
+      buffer.writeln('- Motivo da Revisão: `' + motivos.join(', ') + '`');
+      for(var m in motivos) {
+        if(m == 'cliente_A_diverge_nome_historico_B') {
+          buffer.writeln('  - **O que afeta**: O Supabase não saberá para qual cliente enviar a venda.');
+          buffer.writeln('  - **Como resolver**: Verifique no app qual o cliente correto para essa venda, descubra o seu legacy_id (ID legado) e preencha nos campos abaixo. Caso o cliente realmente não exista, preencha com "Não há" e justifique.');
+        }
+        if(m == 'descricao_produto_vazia') {
+          buffer.writeln('  - **O que afeta**: Os itens da venda ficarão sem nome.');
+          buffer.writeln('  - **Como resolver**: Preencha qual era o produto correto dessa venda. Se não conseguir identificar, justifique.');
+        }
+        if(m == 'padrao_Nx_pode_ser_quantidade_de_produto') {
+          buffer.writeln('  - **O que afeta**: O pagamento pode ficar ambíguo (a inteligência não consegue distinguir se é quantidade de itens ou de parcelas).');
+          buffer.writeln('  - **Como resolver**: Especifique qual deve ser a decisão correta para essa revisão.');
+        }
+        if(m == 'multiplos_cronogramas_plausiveis') {
+          buffer.writeln('  - **O que afeta**: Existem várias formas de interpretar as parcelas dessa venda.');
+          buffer.writeln('  - **Como resolver**: Especifique qual deve ser a decisão correta para essa revisão (Ex.: manter_revisao_manual, gerar 2 parcelas de 10, etc).');
+        }
+      }
+    }
     buffer.writeln('- Data da venda (z): **${_reviewDate(item.raw['z'])}**');
     buffer.writeln('- Data de criação (v): ${_reviewDate(item.raw['v'])}');
     buffer.writeln('- Cliente referenciado em A: `${item.raw['A']}`');
@@ -769,6 +815,29 @@ copiados do arquivo legado.
   )) {
     buffer.writeln('### Venda legada ${item.legacyId}');
     buffer.writeln();
+    final motivos = <String>[...item.blockers];
+    if (item is LegacyPaymentAssessment) motivos.addAll(item.reviewReasons);
+    if (motivos.isNotEmpty) {
+      buffer.writeln('- Motivo da Revisão: `' + motivos.join(', ') + '`');
+      for(var m in motivos) {
+        if(m == 'cliente_A_diverge_nome_historico_B') {
+          buffer.writeln('  - **O que afeta**: O Supabase não saberá para qual cliente enviar a venda.');
+          buffer.writeln('  - **Como resolver**: Verifique no app qual o cliente correto para essa venda, descubra o seu legacy_id (ID legado) e preencha nos campos abaixo. Caso o cliente realmente não exista, preencha com "Não há" e justifique.');
+        }
+        if(m == 'descricao_produto_vazia') {
+          buffer.writeln('  - **O que afeta**: Os itens da venda ficarão sem nome.');
+          buffer.writeln('  - **Como resolver**: Preencha qual era o produto correto dessa venda. Se não conseguir identificar, justifique.');
+        }
+        if(m == 'padrao_Nx_pode_ser_quantidade_de_produto') {
+          buffer.writeln('  - **O que afeta**: O pagamento pode ficar ambíguo (a inteligência não consegue distinguir se é quantidade de itens ou de parcelas).');
+          buffer.writeln('  - **Como resolver**: Especifique qual deve ser a decisão correta para essa revisão.');
+        }
+        if(m == 'multiplos_cronogramas_plausiveis') {
+          buffer.writeln('  - **O que afeta**: Existem várias formas de interpretar as parcelas dessa venda.');
+          buffer.writeln('  - **Como resolver**: Especifique qual deve ser a decisão correta para essa revisão (Ex.: manter_revisao_manual, gerar 2 parcelas de 10, etc).');
+        }
+      }
+    }
     buffer.writeln('- Data da venda (z): **${_reviewDate(item.raw['z'])}**');
     buffer.writeln('- Data de criação (v): ${_reviewDate(item.raw['v'])}');
     buffer.writeln('- Total: ${_reviewMoney(item.raw['w'])}');
