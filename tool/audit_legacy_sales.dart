@@ -114,7 +114,7 @@ Future<void> main(List<String> arguments) async {
     stderr.writeln('Não foi possível alcançar o Supabase.');
     exitCode = 1;
   } catch (error) {
-    stderr.writeln('A auditoria falhou: ${error.runtimeType}.');
+    stderr.writeln('A auditoria falhou: ${error.runtimeType}. $error');
     exitCode = 1;
   } finally {
     await client?.dispose();

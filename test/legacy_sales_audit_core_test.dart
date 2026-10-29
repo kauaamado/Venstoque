@@ -142,25 +142,25 @@ void main() {
 
     expect(
       document.sourceSha256,
-      '2bbad2f63b6c0549eaaa71fd79db87355cdf43c96c8196d3d3367c443faa775d',
+      'b6c5bdd34cbe0400e8b5db1897780ac29dffcb4b8c98066aa9ff8c492edd2986',
     );
-    expect(result.summary['sales_count'], 1566);
-    expect(result.summary['legacy_id_unique_count'], 1566);
-    expect(result.summary['total_cents'], 30814080);
-    expect(result.summary['received_cents'], 27659040);
-    expect(result.summary['balance_cents'], 3155040);
+    expect(result.summary['sales_count'], 1828);
+    expect(result.summary['legacy_id_unique_count'], 1828);
+    expect(result.summary['total_cents'], 40232580);
+    expect(result.summary['received_cents'], 35114025);
+    expect(result.summary['balance_cents'], 5118555);
     expect(result.summary['cost_cents'], 0);
     expect(result.summary['finding_counts'], {
       'ano_u_diverge_ano_z_utc': 2,
-      'cliente_sintetico_consumidor_final': 2,
+      'cliente_sintetico_consumidor_final': 3,
       'descricao_vazia': 1,
-      'nome_cliente_com_espaco_de_borda': 538,
+      'nome_cliente_com_espaco_de_borda': 636,
       'nome_cliente_divergente': 13,
       'observacao_com_espaco_de_borda': 1,
-      'parcelamento_requer_revisao_manual': 152,
-      'timestamp_v_anterior_z': 13,
+      'parcelamento_requer_revisao_manual': 176,
+      'timestamp_v_anterior_z': 23,
     });
-    expect(result.installmentRows, hasLength(152));
+    expect(result.installmentRows, hasLength(176));
   });
 }
 

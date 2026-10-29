@@ -264,10 +264,10 @@ void main() {
       ),
     );
 
-    expect(result.assessments, hasLength(1566));
-    expect(result.summary['total_cents'], 30814080);
-    expect(result.summary['received_cents'], 27659040);
-    expect(result.summary['balance_cents'], 3155040);
+    expect(result.assessments, hasLength(1828));
+    expect(result.summary['total_cents'], 40232580);
+    expect(result.summary['received_cents'], 35114025);
+    expect(result.summary['balance_cents'], 5118555);
     expect(result.summary['cost_cents'], 0);
     expect(result.summary['monetary_identity_valid'], isTrue);
   });

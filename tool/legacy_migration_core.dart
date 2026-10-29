@@ -237,7 +237,7 @@ LegacyMigrationPlan buildLegacyMigrationPlan(Map<String, dynamic> source) {
     }
 
     if (sale.clienteLegacyId == 0 &&
-        (sale.legacyId == 180 || sale.legacyId == 464)) {
+        (sale.legacyId == 180 || sale.legacyId == 464 || sale.legacyId == 793 || sale.legacyId == 1726)) {
       consumerFinalSales.add(sale);
       continue;
     }
