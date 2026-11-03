@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:supabase/supabase.dart';
 
 import 'legacy_migration_core.dart';
+import 'legacy_migration_guards.dart';
 
 const _defaultInput = 'lib/data/db.json';
 const _defaultEnvironment = '.env.migration';
@@ -11,15 +12,28 @@ const _defaultReport = 'build/legacy_migration_report.json';
 const _pageSize = 500;
 
 Future<void> main(List<String> arguments) async {
+  SupabaseClient? client;
   try {
     final options = _CliOptions.parse(arguments);
     final source = await _readSource(options.inputPath);
     final plan = buildLegacyMigrationPlan(source);
     final environment = await _readEnvironment(options.environmentPath);
-    final client = SupabaseClient(
-      _requiredEnvironment(environment, 'SUPABASE_URL'),
-      _requiredEnvironment(environment, 'SUPABASE_SERVICE_ROLE_KEY'),
-    );
+    final supabaseUrl = _requiredEnvironment(environment, 'SUPABASE_URL');
+    final serviceRoleKey =
+        _requiredEnvironment(environment, 'SUPABASE_SERVICE_ROLE_KEY');
+    final projectRef = projectRefFromUrl(supabaseUrl);
+    final sourceSha256 = await sha256OfFile(options.inputPath);
+    if (options.apply) {
+      assertApplyGuards(
+        actualRef: projectRef,
+        confirmedRef: options.confirmProject,
+        actualSha256: sourceSha256,
+        confirmedSha256: options.confirmSha256,
+      );
+    }
+    stdout.writeln('Projeto: $projectRef');
+    stdout.writeln('SHA-256: $sourceSha256');
+    client = SupabaseClient(supabaseUrl, serviceRoleKey);
     final runner = LegacyMigrationRunner(
       _SupabaseLegacyMigrationGateway(client),
     );
@@ -27,7 +41,10 @@ Future<void> main(List<String> arguments) async {
       plan: plan,
       empresaId: options.empresaId,
       apply: options.apply,
+      requireEmpty: options.requireEmpty,
     );
+    report.projectRef = projectRef;
+    report.sourceSha256 = sourceSha256;
     await _writeReport(options.reportPath, report.toJson());
     stdout.writeln(
       options.apply
@@ -54,6 +71,9 @@ Future<void> main(List<String> arguments) async {
         'A migração foi interrompida. Consulte o relatório e o erro do Supabase.');
     stderr.writeln(error.runtimeType);
     exitCode = 1;
+  } finally {
+    await client?.dispose();
+    exit(exitCode);
   }
 }
 
@@ -77,6 +97,9 @@ class _CliOptions {
     required this.inputPath,
     required this.environmentPath,
     required this.reportPath,
+    required this.requireEmpty,
+    required this.confirmProject,
+    required this.confirmSha256,
   });
 
   final bool apply;
@@ -84,6 +107,9 @@ class _CliOptions {
   final String inputPath;
   final String environmentPath;
   final String reportPath;
+  final bool requireEmpty;
+  final String? confirmProject;
+  final String? confirmSha256;
 
   static _CliOptions parse(List<String> arguments) {
     var apply = false;
@@ -92,6 +118,9 @@ class _CliOptions {
     var inputPath = _defaultInput;
     var environmentPath = _defaultEnvironment;
     var reportPath = _defaultReport;
+    var requireEmpty = false;
+    String? confirmProject;
+    String? confirmSha256;
 
     for (var index = 0; index < arguments.length; index++) {
       final argument = arguments[index];
@@ -114,6 +143,15 @@ class _CliOptions {
         case '--report':
           reportPath = _nextValue(arguments, ++index, '--report');
           break;
+        case '--require-empty':
+          requireEmpty = true;
+          break;
+        case '--confirm-project':
+          confirmProject = _nextValue(arguments, ++index, '--confirm-project');
+          break;
+        case '--confirm-sha256':
+          confirmSha256 = _nextValue(arguments, ++index, '--confirm-sha256');
+          break;
         case '--help':
         case '-h':
           _printUsage();
@@ -127,6 +165,10 @@ class _CliOptions {
             environmentPath = argument.substring('--env='.length);
           } else if (argument.startsWith('--report=')) {
             reportPath = argument.substring('--report='.length);
+          } else if (argument.startsWith('--confirm-project=')) {
+            confirmProject = argument.substring('--confirm-project='.length);
+          } else if (argument.startsWith('--confirm-sha256=')) {
+            confirmSha256 = argument.substring('--confirm-sha256='.length);
           } else {
             throw LegacyMigrationException(
                 'Argumento não reconhecido. Use --help.');
@@ -147,6 +189,9 @@ class _CliOptions {
       inputPath: inputPath,
       environmentPath: environmentPath,
       reportPath: reportPath,
+      requireEmpty: requireEmpty,
+      confirmProject: confirmProject,
+      confirmSha256: confirmSha256,
     );
   }
 }
@@ -323,5 +368,8 @@ bool _isUuid(String value) => RegExp(
 void _printUsage() {
   stdout.writeln('Uso: dart run tool/migrate_legacy.dart '
       '--empresa-id <UUID> [--dry-run | --apply] '
-      '[--input caminho] [--env caminho] [--report caminho]');
+      '[--input caminho] [--env caminho] [--report caminho] '
+      '[--require-empty] [--confirm-project <ref>] '
+      '[--confirm-sha256 <hash>]\n'
+      'Com --apply, --confirm-project e --confirm-sha256 são obrigatórios.');
 }

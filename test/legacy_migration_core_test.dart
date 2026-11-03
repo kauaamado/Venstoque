@@ -96,6 +96,37 @@ void main() {
     expect(gateway.totalInsertCalls, 0);
   });
 
+  test('requireEmpty aborta quando o tenant já tem dados', () async {
+    final gateway = _FakeGateway()
+      ..clientes = [
+        {'id': 'c1', 'legacy_id': 1, 'nome': 'Remoto'},
+      ];
+    await expectLater(
+      LegacyMigrationRunner(gateway).run(
+        plan: buildLegacyMigrationPlan(_source()),
+        empresaId: empresaId,
+        apply: true,
+        requireEmpty: true,
+      ),
+      throwsA(
+        isA<LegacyMigrationException>()
+            .having((e) => e.message, 'message', contains('não está vazio')),
+      ),
+    );
+    expect(gateway.totalInsertCalls, 0);
+  });
+
+  test('requireEmpty permite tenant vazio', () async {
+    final plan = buildLegacyMigrationPlan(_source());
+    final report = await LegacyMigrationRunner(_FakeGateway()).run(
+      plan: plan,
+      empresaId: empresaId,
+      apply: true,
+      requireEmpty: true,
+    );
+    expect(report.inserted['vendas'], plan.vendas.length);
+  });
+
   test('divide inserções em lotes de no máximo 500 registros', () async {
     final clients = List.generate(
       501,

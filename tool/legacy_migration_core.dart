@@ -430,6 +430,8 @@ class LegacyMigrationRunReport {
     required this.existing,
     required this.inserted,
     required this.warnings,
+    this.sourceSha256,
+    this.projectRef,
   });
 
   final bool dryRun;
@@ -437,8 +439,12 @@ class LegacyMigrationRunReport {
   final Map<String, int> existing;
   final Map<String, int> inserted;
   final List<String> warnings;
+  String? sourceSha256;
+  String? projectRef;
 
   Map<String, dynamic> toJson() => {
+        'source_sha256': sourceSha256,
+        'project_ref': projectRef,
         'dry_run': dryRun,
         'expected': expected,
         'existing': existing,
@@ -457,6 +463,7 @@ class LegacyMigrationRunner {
     required LegacyMigrationPlan plan,
     required String empresaId,
     required bool apply,
+    bool requireEmpty = false,
   }) async {
     final trimmedEmpresaId = empresaId.trim();
     if (trimmedEmpresaId.isEmpty) {
@@ -478,6 +485,14 @@ class LegacyMigrationRunner {
       itens: snapshots[3],
       parcelas: snapshots[4],
     );
+    if (requireEmpty &&
+        (remote.clientes.isNotEmpty ||
+            remote.produtos.isNotEmpty ||
+            remote.vendas.isNotEmpty)) {
+      throw LegacyMigrationException(
+        'O tenant de destino não está vazio; use retomada sem --require-empty.',
+      );
+    }
     final reconciliation = _reconcile(plan, remote, trimmedEmpresaId);
     final expected = <String, int>{
       'clientes': plan.clientes.length,
