@@ -1,5 +1,15 @@
 import 'legacy_migration_core.dart';
 
+/// Dados remotos inválidos: o relatório não pode ser gerado.
+class CutoverReportDataException implements Exception {
+  const CutoverReportDataException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => 'CutoverReportDataException: $message';
+}
+
 class CutoverTotals {
   const CutoverTotals({
     required this.clientes,
@@ -198,7 +208,7 @@ int _cents(Object? value) {
     final parsed = num.tryParse(value.trim());
     if (parsed != null) return moneyToCents(parsed);
   }
-  throw const FormatException('Valor monetário remoto inválido.');
+  throw const CutoverReportDataException('Valor monetário remoto inválido.');
 }
 
 int? _toInt(Object? value) {
@@ -216,8 +226,13 @@ String _formatCents(int cents) {
 }
 
 String _csvField(String value) {
-  if (value.contains(';') || value.contains('"')) {
-    return '"${value.replaceAll('"', '""')}"';
+  // Prefixa ' para impedir que planilhas interpretem o nome como fórmula.
+  final safe = RegExp(r'^[=+\-@]').hasMatch(value) ? "'$value" : value;
+  if (safe.contains(';') ||
+      safe.contains('"') ||
+      safe.contains('\n') ||
+      safe.contains('\r')) {
+    return '"${safe.replaceAll('"', '""')}"';
   }
-  return value;
+  return safe;
 }

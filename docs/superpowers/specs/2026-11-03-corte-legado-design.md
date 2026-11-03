@@ -78,8 +78,12 @@ de `StockService`/`SaleService` mortos (tarefa separada).
   `confere` (`sim`/`nao`).
 - Saídas privadas em `build/cutover/`: `totais.json` e
   `saldos_clientes.csv` (separador `;`, valores `1234,56`, UTF-8 com BOM para
-  abrir no Excel/LibreOffice). Código de saída 0 se tudo confere, 1 se houver
-  divergência, 2 para erro de uso.
+  abrir no Excel/LibreOffice). Códigos de saída: 0 se tudo confere, 1 se houver
+  divergência (relatório gravado), 2 para erro de uso (argumentos/ambiente) e
+  3 quando o relatório não é gerado (falha ao ler o Supabase ou dado remoto
+  inválido). Saídas antigas (`totais.json` e `saldos_clientes.csv`) são
+  apagadas no início, antes de qualquer chamada remota, e cada arquivo é
+  gravado em `.tmp` e renomeado.
 
 ## 4. Roteiro do dia do corte
 

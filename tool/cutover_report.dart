@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:supabase/supabase.dart';
 
 import 'cutover_report_core.dart';
+import 'cutover_report_io.dart';
 import 'legacy_migration_core.dart';
 import 'legacy_migration_guards.dart';
 import 'supabase_legacy_gateway.dart';
@@ -12,11 +13,15 @@ const _defaultInput = 'lib/data/db.json';
 const _defaultOutput = 'build/cutover';
 
 /// Relatório somente leitura: compara o export legado com o tenant remoto.
-/// Códigos de saída: 0 confere, 1 divergente ou falha remota, 2 uso/arquivos.
+/// Códigos de saída: 0 confere, 1 divergência (relatório gravado), 2 erro de
+/// uso (argumentos/ambiente/arquivos), 3 relatório não gerado (falha remota ou
+/// dados remotos inválidos). Saídas antigas são apagadas antes de qualquer
+/// chamada remota.
 Future<void> main(List<String> arguments) async {
   SupabaseClient? client;
   try {
     final options = _Options.parse(arguments);
+    await clearCutoverOutputs(options.outputPath);
     final content = await File(options.inputPath).readAsString();
     final decoded = jsonDecode(content);
     if (decoded is! Map) {
@@ -31,26 +36,29 @@ Future<void> main(List<String> arguments) async {
 
     client = SupabaseClient(supabaseUrl, serviceRoleKey);
     final gateway = SupabaseLegacyMigrationGateway(client);
-    final report = buildCutoverReport(
-      plan: plan,
-      clientes: await gateway.fetchClientes(options.empresaId),
-      vendas: await gateway.fetchVendas(options.empresaId),
-      itens: await gateway.fetchItensVenda(options.empresaId),
-      parcelas: await gateway.fetchParcelas(options.empresaId),
-    );
+    final CutoverReport report;
+    try {
+      report = buildCutoverReport(
+        plan: plan,
+        clientes: await gateway.fetchClientes(options.empresaId),
+        vendas: await gateway.fetchVendas(options.empresaId),
+        itens: await gateway.fetchItensVenda(options.empresaId),
+        parcelas: await gateway.fetchParcelas(options.empresaId),
+      );
+    } on CutoverReportDataException {
+      rethrow;
+    } catch (_) {
+      throw const _RemoteFetchException();
+    }
 
     final directory = Directory(options.outputPath);
-    await directory.create(recursive: true);
     final totals = {
       'project_ref': projectRef,
       'source_sha256': sourceSha256,
       'gerado_em': DateTime.now().toUtc().toIso8601String(),
       ...report.toJson(),
     };
-    await File('${directory.path}/totais.json')
-        .writeAsString(const JsonEncoder.withIndent('  ').convert(totals));
-    await File('${directory.path}/saldos_clientes.csv')
-        .writeAsString(report.toCsv());
+    await writeCutoverOutputs(directory.path, report, totals);
 
     stdout.writeln('Projeto: $projectRef');
     _printTotals('Esperado', report.esperado);
@@ -58,6 +66,12 @@ Future<void> main(List<String> arguments) async {
     stdout.writeln('Relatório gravado em ${directory.path}');
     stdout.writeln(report.confere ? 'CONFERE' : 'DIVERGENTE');
     exitCode = report.confere ? 0 : 1;
+  } on _RemoteFetchException {
+    stderr.writeln('Relatório não gerado: falha ao ler dados do Supabase.');
+    exitCode = 3;
+  } on CutoverReportDataException catch (error) {
+    stderr.writeln('Relatório não gerado: ${error.message}');
+    exitCode = 3;
   } on LegacyMigrationException catch (error) {
     stderr.writeln('Relatório não gerado: ${error.message}');
     exitCode = 2;
@@ -68,13 +82,17 @@ Future<void> main(List<String> arguments) async {
     stderr.writeln('O arquivo de dados ou ambiente possui formato inválido.');
     exitCode = 2;
   } catch (error) {
-    stderr.writeln('A consulta ao Supabase falhou.');
+    stderr.writeln('Relatório não gerado: erro inesperado.');
     stderr.writeln(error.runtimeType);
-    exitCode = 1;
+    exitCode = 3;
   } finally {
     await client?.dispose();
     exit(exitCode);
   }
+}
+
+class _RemoteFetchException implements Exception {
+  const _RemoteFetchException();
 }
 
 void _printTotals(String label, CutoverTotals totals) {

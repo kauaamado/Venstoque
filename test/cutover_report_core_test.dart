@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import '../tool/cutover_report_core.dart';
+import '../tool/cutover_report_io.dart';
 import '../tool/legacy_migration_core.dart';
 import 'support/legacy_fixture.dart';
 
@@ -194,5 +197,71 @@ void main() {
     final csv = report.toCsv();
     expect(csv.startsWith('\u{FEFF}legacy_id;cliente;'), isTrue);
     expect(csv, contains('7;"Ana; ""Dona""";123,45;123,00;nao'));
+  });
+
+  test('valor monetário remoto nulo lança CutoverReportDataException', () {
+    final remote = _mirror(plan);
+    remote.parcelas.first['valor'] = null;
+    remote.parcelas.first['status'] = 'pendente';
+    expect(
+      () => _report(plan, remote),
+      throwsA(isA<CutoverReportDataException>()),
+    );
+  });
+
+  test('CSV protege quebras de linha e fórmulas', () {
+    CutoverReport com(String nome) => CutoverReport(
+          esperado: const CutoverTotals(
+            clientes: 0,
+            vendas: 0,
+            itens: 0,
+            parcelasPendentes: 0,
+            valorVendidoCentavos: 0,
+            aReceberCentavos: 0,
+          ),
+          remoto: const CutoverTotals(
+            clientes: 0,
+            vendas: 0,
+            itens: 0,
+            parcelasPendentes: 0,
+            valorVendidoCentavos: 0,
+            aReceberCentavos: 0,
+          ),
+          saldos: [
+            CutoverClientBalance(
+              legacyId: 1,
+              nome: nome,
+              esperadoCentavos: 100,
+              remotoCentavos: 100,
+            ),
+          ],
+        );
+    expect(com('Ana\nSilva').toCsv(), contains('1;"Ana\nSilva";'));
+    expect(com('Ana\rSilva').toCsv(), contains('1;"Ana\rSilva";'));
+    for (final inicio in ['=', '+', '-', '@']) {
+      expect(com('${inicio}cmd').toCsv(), contains("1;'${inicio}cmd;"));
+    }
+  });
+
+  test('clearCutoverOutputs remove saídas antigas', () async {
+    final dir = await Directory.systemTemp.createTemp('cutover_test');
+    addTearDown(() => dir.delete(recursive: true));
+    await File('${dir.path}/totais.json').writeAsString('{}');
+    await File('${dir.path}/saldos_clientes.csv').writeAsString('x');
+    await File('${dir.path}/outro.txt').writeAsString('y');
+    await clearCutoverOutputs(dir.path);
+    expect(File('${dir.path}/totais.json').existsSync(), isFalse);
+    expect(File('${dir.path}/saldos_clientes.csv').existsSync(), isFalse);
+    expect(File('${dir.path}/outro.txt').existsSync(), isTrue);
+  });
+
+  test('writeCutoverOutputs grava arquivos finais sem .tmp', () async {
+    final dir = await Directory.systemTemp.createTemp('cutover_test');
+    addTearDown(() => dir.delete(recursive: true));
+    final report = _report(plan, _mirror(plan));
+    await writeCutoverOutputs('${dir.path}/sub', report, report.toJson());
+    expect(File('${dir.path}/sub/totais.json').existsSync(), isTrue);
+    expect(File('${dir.path}/sub/saldos_clientes.csv').existsSync(), isTrue);
+    expect(File('${dir.path}/sub/totais.json.tmp').existsSync(), isFalse);
   });
 }
