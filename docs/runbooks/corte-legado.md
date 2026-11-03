@@ -48,8 +48,12 @@ sha256sum lib/data/db.json
 - [ ] 4.1 Rodar a auditoria:
 
 ```sh
-dart run tool/audit_legacy_sales.dart
+dart run tool/audit_legacy_sales.dart --empresa-id <UUID-da-empresa> \
+  --input lib/data/db.json --env .env.migration.prod
 ```
+
+  No dia do corte a auditoria roda **somente leitura** contra a produção.
+  **Não** use `--catalog-raw`.
 
 - [ ] 4.2 As anotações são reaproveitadas por `record_sha256`; revisar em
       `lib/data/audit/REVISAO_MANUAL.md` apenas as vendas **novas ou
@@ -67,6 +71,11 @@ tool/backup_supabase.sh <arquivo-env-com-SUPABASE_DB_URL> <diretório-fora-do-re
 
 - [ ] 5.2 Conferir `roles.sql`, `schema.sql`, `data.sql`, `auth_data.sql` e
       `SHA256SUMS`. Este é o ponto de restauração do corte.
+- [ ] 5.3 Verificar a integridade (esperado: 4 linhas `OK`):
+
+```sh
+(cd <pasta-do-backup> && sha256sum -c SHA256SUMS)
+```
 
 ## 6. Importação
 
@@ -132,9 +141,15 @@ Depois de instalar:
       `00000000-0000-4000-8000-0000000000e1`, "Empresa de Ensaio").
 - [ ] 9.2 Criar um env local com `SUPABASE_URL=http://127.0.0.1:54321` e a
       chave de serviço local exibida por `supabase status`.
-- [ ] 9.3 `migrate_legacy.dart --dry-run` e depois `--apply --require-empty
-      --confirm-project local --confirm-sha256 <hash>`; em seguida
-      `cutover_report.dart`. Esperado: `CONFERE`, código 0.
+- [ ] 9.3 `migrate_legacy.dart --dry-run` e depois:
+
+```sh
+dart run tool/migrate_legacy.dart --empresa-id 00000000-0000-4000-8000-0000000000e1 \
+  --input lib/data/db.json --env <env-local> --apply \
+  --require-empty --confirm-project local --confirm-sha256 <hash>
+```
+
+      em seguida `cutover_report.dart`. Esperado: `CONFERE`, código 0.
 - [ ] 9.4 Repetir o `--apply` **sem** `--require-empty`. Esperado: todos os
       `inserted` em zero.
 - [ ] 9.5 `reset_legacy_tenant.dart --confirm-project local` e repetir 9.3.
@@ -142,17 +157,44 @@ Depois de instalar:
 
 ## 10. Em caso de falha
 
-- **Importação interrompida** (rede, queda): rode o mesmo `--apply` de novo
-  **sem** `--require-empty`. É uma retomada estrita: registros já migrados são
-  conferidos e só o que falta é inserido. O relatório de falha também traz
-  `source_sha256` e `project_ref`.
-- **Conflito** (`Conflito em <tabela> já migrado (legacy_id N).`): o registro
-  existente diverge do export; a ferramenta aborta antes de qualquer insert.
-  Não force. Investigue a origem da diferença.
-- **Divergência inexplicável** no `cutover_report` ou conflito sem explicação:
-  restaure o backup pré-corte (seção 5) conforme
-  `docs/runbooks/portabilidade.md` e refaça o corte depois.
-- **`reset_legacy_tenant` não funciona em produção** por desenho; em produção
-  o único caminho de volta é a restauração do backup.
-- Não libere o login enquanto o resultado não for `CONFERE` e aprovado pelo
-  pai.
+Se o corte for abortado, o app antigo continua sendo a fonte de verdade: o pai
+segue usando-o até uma nova data.
+
+a) **Importação interrompida** (rede, queda): rode o mesmo `--apply` de novo
+   **sem** `--require-empty` (retomada estrita). Ele completa as linhas que
+   faltam ou aborta por conflito (`Conflito em <tabela> já migrado
+   (legacy_id N).`) antes de escrever qualquer coisa. O relatório de falha
+   também traz `source_sha256` e `project_ref`.
+
+b) **Conflito ou divergência após a retomada**: o tenant de produção foi
+   verificado **vazio** antes do corte (seção 1 e backup), então a recuperação
+   é remover as linhas importadas deste tenant. O
+   `reset_legacy_tenant.dart` recusa produção por desenho. Em vez dele,
+   **somente com autorização explícita do usuário naquele momento**, execute
+   no SQL Editor do Venstoque App, em uma única transação, apagando por
+   `empresa_id` nesta ordem:
+
+```sql
+begin;
+delete from parcelas   where empresa_id = '<UUID-da-empresa>';
+delete from itens_venda where empresa_id = '<UUID-da-empresa>';
+delete from vendas     where empresa_id = '<UUID-da-empresa>';
+delete from produtos   where empresa_id = '<UUID-da-empresa>';
+delete from clientes   where empresa_id = '<UUID-da-empresa>';
+-- conferir antes de confirmar (todos devem dar 0):
+select count(*) from parcelas    where empresa_id = '<UUID-da-empresa>';
+select count(*) from itens_venda where empresa_id = '<UUID-da-empresa>';
+select count(*) from vendas      where empresa_id = '<UUID-da-empresa>';
+select count(*) from produtos    where empresa_id = '<UUID-da-empresa>';
+select count(*) from clientes    where empresa_id = '<UUID-da-empresa>';
+commit;  -- ou rollback; se algo não estiver como esperado
+```
+
+   Depois, refaça a partir do passo 6.1, com `--require-empty`.
+
+c) **Último recurso, restaurar o backup no Supabase**: isso **não foi
+   ensaiado** e **não é coberto** por `docs/runbooks/portabilidade.md` (que
+   trata de um Postgres comum). Exige uma decisão conjunta com o usuário; o
+   ponto de partida é a pasta do backup pré-corte (seção 5).
+
+Não libere o login enquanto o resultado não for `CONFERE` e aprovado pelo pai.
