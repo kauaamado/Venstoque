@@ -45,9 +45,9 @@ Future<void> main(List<String> arguments) async {
 
     if (options.catalogRaw) {
       if (result.summary['remote_projection_divergences'] != 0) {
-        // Agora emitiremos apenas um aviso em vez de bloquear
-        stdout.writeln(
-            '⚠️ Aviso: Há divergências remotas, mas a catalogação prosseguirá forçada.');
+        throw const LegacySalesAuditException(
+          'Há divergências remotas. A catalogação foi bloqueada.',
+        );
       }
       if (options.confirmedSha256 != document.sourceSha256) {
         throw const LegacySalesAuditException(
