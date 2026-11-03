@@ -53,11 +53,14 @@ app.*.map.json
 # Secrets
 .env
 .env.migration
+.env.migration.*
 
 # Planejamento local
 /PLAN.md
+/.superpowers/
 
 # Dados legados
-db.json
+db*.json
+db(*).json
 database-model.json
 /lib/data/audit/
