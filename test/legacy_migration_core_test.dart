@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../tool/legacy_migration_core.dart';
+import 'support/legacy_fixture.dart';
 
 void main() {
   const empresaId = '00000000-0000-4000-8000-000000000001';
@@ -61,7 +62,7 @@ void main() {
   });
 
   test('preserva vendas sem identidade em um único Consumidor Final', () {
-    final plan = buildLegacyMigrationPlan(_source());
+    final plan = buildLegacyMigrationPlan(legacySourceFixture());
 
     final consumer = plan.clientes.singleWhere(
       (cliente) => cliente.nome == legacyMigrationConsumerName,
@@ -86,7 +87,7 @@ void main() {
   test('dry-run não grava registros', () async {
     final gateway = _FakeGateway();
     final report = await LegacyMigrationRunner(gateway).run(
-      plan: buildLegacyMigrationPlan(_source()),
+      plan: buildLegacyMigrationPlan(legacySourceFixture()),
       empresaId: empresaId,
       apply: false,
     );
@@ -101,7 +102,7 @@ void main() {
     final sha = 'a' * 64;
     await expectLater(
       LegacyMigrationRunner(gateway).run(
-        plan: buildLegacyMigrationPlan(_source()),
+        plan: buildLegacyMigrationPlan(legacySourceFixture()),
         empresaId: empresaId,
         apply: true,
         sourceSha256: sha,
@@ -122,7 +123,7 @@ void main() {
       ];
     await expectLater(
       LegacyMigrationRunner(gateway).run(
-        plan: buildLegacyMigrationPlan(_source()),
+        plan: buildLegacyMigrationPlan(legacySourceFixture()),
         empresaId: empresaId,
         apply: true,
         requireEmpty: true,
@@ -136,7 +137,7 @@ void main() {
   });
 
   test('requireEmpty permite tenant vazio', () async {
-    final plan = buildLegacyMigrationPlan(_source());
+    final plan = buildLegacyMigrationPlan(legacySourceFixture());
     final report = await LegacyMigrationRunner(_FakeGateway()).run(
       plan: plan,
       empresaId: empresaId,
@@ -175,7 +176,7 @@ void main() {
   });
 
   test('retoma venda existente incluindo item e parcela ausentes', () async {
-    final plan = buildLegacyMigrationPlan(_source());
+    final plan = buildLegacyMigrationPlan(legacySourceFixture());
     final gateway = _FakeGateway();
     final originalCustomer = plan.clientes.singleWhere(
       (cliente) => cliente.legacyId == 1,
@@ -227,7 +228,7 @@ void main() {
   });
 
   test('detecta conflito de filho antes de escrever novos registros', () async {
-    final plan = buildLegacyMigrationPlan(_source());
+    final plan = buildLegacyMigrationPlan(legacySourceFixture());
     final gateway = _FakeGateway();
     final clientIds = <int, String>{};
     for (final cliente in plan.clientes) {
@@ -272,7 +273,7 @@ void main() {
   });
 
   test('conflito em venda existente informa tabela e legacy_id', () async {
-    final plan = buildLegacyMigrationPlan(_source());
+    final plan = buildLegacyMigrationPlan(legacySourceFixture());
     final gateway = _FakeGateway();
     final clientIds = <int, String>{};
     for (final cliente in plan.clientes) {
@@ -317,7 +318,7 @@ void main() {
   });
 
   test('venda remota com cliente não resolvido gera erro', () async {
-    final plan = buildLegacyMigrationPlan(_source());
+    final plan = buildLegacyMigrationPlan(legacySourceFixture());
     final gateway = _FakeGateway();
     final venda = plan.vendas.first;
     gateway.vendas.add({
@@ -347,7 +348,7 @@ void main() {
 
     await expectLater(
       LegacyMigrationRunner(gateway).run(
-        plan: buildLegacyMigrationPlan(_source()),
+        plan: buildLegacyMigrationPlan(legacySourceFixture()),
         empresaId: empresaId,
         apply: true,
       ),
@@ -378,73 +379,6 @@ void main() {
     expect(plan.parcelas, hasLength(152));
   });
 }
-
-Map<String, dynamic> _source() => {
-      'clients': [
-        {
-          'a': 1,
-          'b': '2026-07-28 23:41:01',
-          'c': 'Cliente original',
-          'd': '(21) 99999-9999',
-          'e': 'Observação do cliente',
-        },
-      ],
-      'sales': [
-        {
-          'q': 1,
-          'A': 1,
-          'B': 'Cliente original',
-          'C': '(21) 99999-9999',
-          'v': DateTime.utc(2026, 8, 1, 12).millisecondsSinceEpoch,
-          'z': DateTime.utc(2026, 8, 1, 12).millisecondsSinceEpoch,
-          'w': 100.0,
-          'x': 100.0,
-          'D': 0.0,
-          'y': 'Produto A',
-          'E': '',
-        },
-        {
-          'q': 180,
-          'A': 0,
-          'B': '',
-          'C': '',
-          'v': DateTime.utc(2026, 8, 2, 12).millisecondsSinceEpoch,
-          'z': DateTime.utc(2026, 8, 2, 12).millisecondsSinceEpoch,
-          'w': 10.0,
-          'x': 0.0,
-          'D': 0.0,
-          'y': 'Produto B',
-          'E': '',
-        },
-        {
-          'q': 464,
-          'A': 0,
-          'B': '',
-          'C': '',
-          'v': DateTime.utc(2026, 8, 3, 12).millisecondsSinceEpoch,
-          'z': DateTime.utc(2026, 8, 3, 12).millisecondsSinceEpoch,
-          'w': 7.0,
-          'x': 2.0,
-          'D': 0.0,
-          'y': 'Produto B',
-          'E': '',
-        },
-        {
-          'q': 600,
-          'A': 99,
-          'B': 'Cliente recuperado',
-          'C': '(21) 98888-7777',
-          'v': DateTime.utc(2026, 8, 4, 12).millisecondsSinceEpoch,
-          'z': DateTime.utc(2026, 8, 4, 12).millisecondsSinceEpoch,
-          'w': 30.0,
-          'x': 0.0,
-          'D': 0.0,
-          'y': 'Produto A',
-          'E': '',
-        },
-      ],
-      'products': [],
-    };
 
 class _FakeGateway implements LegacyMigrationGateway {
   List<Map<String, dynamic>> clientes = [];
