@@ -49,6 +49,9 @@ app.*.map.json
 /build/app/outputs/flutter-apk/app-debug.apk
 /build/app/outputs/flutter-apk/app-profile.apk
 /build/app/outputs/flutter-apk/app-release.apk
+# APKs/AABs compilados embutem URL e chave do Supabase; nunca versionar
+*.apk
+*.aab
 
 # Secrets
 .env
