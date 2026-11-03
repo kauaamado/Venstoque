@@ -96,6 +96,25 @@ void main() {
     expect(gateway.totalInsertCalls, 0);
   });
 
+  test('relatório de falha mantém hash e projeto', () async {
+    final gateway = _FakeGateway()..failOnProducts = true;
+    final sha = 'a' * 64;
+    await expectLater(
+      LegacyMigrationRunner(gateway).run(
+        plan: buildLegacyMigrationPlan(_source()),
+        empresaId: empresaId,
+        apply: true,
+        sourceSha256: sha,
+        projectRef: 'local',
+      ),
+      throwsA(
+        isA<LegacyMigrationExecutionException>()
+            .having((e) => e.report.toJson()['source_sha256'], 'sha', sha)
+            .having((e) => e.report.toJson()['project_ref'], 'ref', 'local'),
+      ),
+    );
+  });
+
   test('requireEmpty aborta quando o tenant já tem dados', () async {
     final gateway = _FakeGateway()
       ..clientes = [

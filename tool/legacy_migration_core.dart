@@ -439,8 +439,8 @@ class LegacyMigrationRunReport {
   final Map<String, int> existing;
   final Map<String, int> inserted;
   final List<String> warnings;
-  String? sourceSha256;
-  String? projectRef;
+  final String? sourceSha256;
+  final String? projectRef;
 
   Map<String, dynamic> toJson() => {
         'source_sha256': sourceSha256,
@@ -464,6 +464,8 @@ class LegacyMigrationRunner {
     required String empresaId,
     required bool apply,
     bool requireEmpty = false,
+    String? sourceSha256,
+    String? projectRef,
   }) async {
     final trimmedEmpresaId = empresaId.trim();
     if (trimmedEmpresaId.isEmpty) {
@@ -516,6 +518,8 @@ class LegacyMigrationRunner {
         existing: existing,
         inserted: inserted,
         warnings: plan.warnings,
+        sourceSha256: sourceSha256,
+        projectRef: projectRef,
       );
     }
 
@@ -608,6 +612,8 @@ class LegacyMigrationRunner {
         existing: existing,
         inserted: inserted,
         warnings: plan.warnings,
+        sourceSha256: sourceSha256,
+        projectRef: projectRef,
       );
     } catch (error) {
       throw LegacyMigrationExecutionException(
@@ -618,6 +624,8 @@ class LegacyMigrationRunner {
           existing: existing,
           inserted: inserted,
           warnings: plan.warnings,
+          sourceSha256: sourceSha256,
+          projectRef: projectRef,
         ),
       );
     }

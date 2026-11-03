@@ -42,9 +42,9 @@ Future<void> main(List<String> arguments) async {
       empresaId: options.empresaId,
       apply: options.apply,
       requireEmpty: options.requireEmpty,
+      sourceSha256: sourceSha256,
+      projectRef: projectRef,
     );
-    report.projectRef = projectRef;
-    report.sourceSha256 = sourceSha256;
     await _writeReport(options.reportPath, report.toJson());
     stdout.writeln(
       options.apply
