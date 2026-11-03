@@ -221,6 +221,77 @@ void main() {
     expect(gateway.totalInsertCalls, 0);
   });
 
+  test('conflito em venda existente informa tabela e legacy_id', () async {
+    final plan = buildLegacyMigrationPlan(_source());
+    final gateway = _FakeGateway();
+    final clientIds = <int, String>{};
+    for (final cliente in plan.clientes) {
+      final id = 'cliente-${cliente.legacyId}';
+      clientIds[cliente.legacyId] = id;
+      gateway.clientes.add({'id': id, ...cliente.toPayload(empresaId)});
+    }
+    for (final produto in plan.produtos) {
+      gateway.produtos.add({
+        'id': 'produto-${produto.nome.hashCode}',
+        ...produto.toPayload(empresaId),
+      });
+    }
+    for (final venda in plan.vendas) {
+      gateway.vendas.add({
+        'id': 'venda-${venda.legacyId}',
+        ...venda.toPayload(
+          empresaId: empresaId,
+          clienteId: clientIds[venda.clienteLegacyId]!,
+        ),
+      });
+    }
+    gateway.vendas.first['valor_total'] = 999.99;
+
+    await expectLater(
+      LegacyMigrationRunner(gateway).run(
+        plan: plan,
+        empresaId: empresaId,
+        apply: true,
+      ),
+      throwsA(
+        isA<LegacyMigrationConflictException>()
+            .having((e) => e.tabela, 'tabela', 'vendas')
+            .having(
+              (e) => e.legacyId,
+              'legacyId',
+              plan.vendas.first.legacyId,
+            ),
+      ),
+    );
+    expect(gateway.totalInsertCalls, 0);
+  });
+
+  test('venda remota com cliente não resolvido gera erro', () async {
+    final plan = buildLegacyMigrationPlan(_source());
+    final gateway = _FakeGateway();
+    final venda = plan.vendas.first;
+    gateway.vendas.add({
+      'id': 'venda-${venda.legacyId}',
+      ...venda.toPayload(
+        empresaId: empresaId,
+        clienteId: 'cliente-inexistente',
+      ),
+    });
+
+    await expectLater(
+      LegacyMigrationRunner(gateway).run(
+        plan: plan,
+        empresaId: empresaId,
+        apply: true,
+      ),
+      throwsA(
+        isA<LegacyMigrationConflictException>()
+            .having((e) => e.tabela, 'tabela', 'vendas'),
+      ),
+    );
+    expect(gateway.totalInsertCalls, 0);
+  });
+
   test('informa lotes confirmados quando uma etapa posterior falha', () async {
     final gateway = _FakeGateway()..failOnProducts = true;
 

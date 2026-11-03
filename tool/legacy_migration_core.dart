@@ -13,6 +13,15 @@ class LegacyMigrationException implements Exception {
   String toString() => 'LegacyMigrationException: $message';
 }
 
+/// Registro remoto já migrado diverge do plano local.
+class LegacyMigrationConflictException extends LegacyMigrationException {
+  LegacyMigrationConflictException(this.tabela, this.legacyId)
+      : super('Conflito em $tabela já migrado (legacy_id $legacyId).');
+
+  final String tabela;
+  final int legacyId;
+}
+
 /// Informa que a validação passou, mas um lote remoto interrompeu a execução.
 /// O relatório permite retomar a importação com evidência dos lotes confirmados.
 class LegacyMigrationExecutionException extends LegacyMigrationException {
@@ -237,7 +246,10 @@ LegacyMigrationPlan buildLegacyMigrationPlan(Map<String, dynamic> source) {
     }
 
     if (sale.clienteLegacyId == 0 &&
-        (sale.legacyId == 180 || sale.legacyId == 464 || sale.legacyId == 793 || sale.legacyId == 1726)) {
+        (sale.legacyId == 180 ||
+            sale.legacyId == 464 ||
+            sale.legacyId == 793 ||
+            sale.legacyId == 1726)) {
       consumerFinalSales.add(sale);
       continue;
     }
@@ -620,7 +632,7 @@ class LegacyMigrationRunner {
         continue;
       }
       if (!_sameCliente(row, cliente, empresaId)) {
-        throw LegacyMigrationException('Conflito em cliente já migrado.');
+        throw LegacyMigrationConflictException('clientes', cliente.legacyId);
       }
       clienteIds[cliente.legacyId] = _remoteId(row);
     }
@@ -632,8 +644,7 @@ class LegacyMigrationRunner {
         continue;
       }
       if (!_sameProduto(row, produto, empresaId)) {
-        throw LegacyMigrationException(
-            'Conflito em produto histórico já migrado.');
+        throw LegacyMigrationConflictException('produtos', 0);
       }
       produtoIds[produto.identity] = _remoteId(row);
     }
@@ -646,7 +657,7 @@ class LegacyMigrationRunner {
       }
       final clienteId = clienteIds[venda.clienteLegacyId];
       if (clienteId == null || !_sameVenda(row, venda, empresaId, clienteId)) {
-        throw LegacyMigrationException('Conflito em venda já migrada.');
+        throw LegacyMigrationConflictException('vendas', venda.legacyId);
       }
       vendaIds[venda.legacyId] = _remoteId(row);
     }
@@ -672,7 +683,7 @@ class LegacyMigrationRunner {
       final expectedItem = itemsByLegacySale[venda.legacyId]!;
       final productId = produtoIds[expectedItem.produtoIdentity];
       if (productId == null) {
-        throw LegacyMigrationException('Conflito em item de venda já migrado.');
+        throw LegacyMigrationConflictException('itens_venda', venda.legacyId);
       }
       final existingItems = itemBySale[remoteSaleId] ?? const [];
       if (existingItems.isEmpty) {
@@ -680,15 +691,14 @@ class LegacyMigrationRunner {
       } else if (existingItems.length != 1 ||
           !_sameItem(
               existingItems.single, expectedItem, remoteSaleId, productId)) {
-        throw LegacyMigrationException('Conflito em item de venda já migrado.');
+        throw LegacyMigrationConflictException('itens_venda', venda.legacyId);
       }
 
       final expectedParcela = parcelsByLegacySale[venda.legacyId];
       final existingParcelas = parcelaBySale[remoteSaleId] ?? const [];
       if (expectedParcela == null) {
         if (existingParcelas.isNotEmpty) {
-          throw LegacyMigrationException(
-              'Conflito em parcela de venda quitada.');
+          throw LegacyMigrationConflictException('parcelas', venda.legacyId);
         }
       } else if (existingParcelas.isEmpty) {
         parcelasMissing.add(expectedParcela);
@@ -699,7 +709,7 @@ class LegacyMigrationRunner {
             empresaId,
             remoteSaleId,
           )) {
-        throw LegacyMigrationException('Conflito em parcela já migrada.');
+        throw LegacyMigrationConflictException('parcelas', venda.legacyId);
       }
     }
 
