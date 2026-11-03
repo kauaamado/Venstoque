@@ -47,8 +47,10 @@ tool/backup_supabase.sh ~/venstoque-backup.env "$HOME/venstoque-backups"
 ```
 
 O script recusa destino dentro do repositório, usa `umask 077`, nunca exibe a
-URL e gera `roles.sql`, `schema.sql`, `data.sql` (com `public`, `app_private` e
-`auth`) e `SHA256SUMS`. Os três arquivos devem aparecer como `OK`.
+URL e gera quatro arquivos e `SHA256SUMS`: `roles.sql`, `schema.sql` (`public` e
+`app_private`), `data.sql` (dados de `public` e `app_private`) e `auth_data.sql`
+(dados do schema `auth`, incluindo `auth.users` com hashes bcrypt: sensível).
+Os quatro arquivos devem aparecer como `OK`.
 
 Observações:
 
@@ -71,10 +73,13 @@ cd <pasta-do-backup>
 $PSQL -f roles.sql
 $PSQL -f schema.sql
 $PSQL -f data.sql
+# auth_data.sql somente ao restaurar no Supabase ou após recriar o schema auth:
+# $PSQL -f auth_data.sql
 $PSQL -c "select count(*) from public.vendas"
 ```
 
-Ordem obrigatória: roles, schema, dados. Compare a contagem com a de produção
+Ordem obrigatória: roles, schema, dados. O `auth_data.sql` não é aplicado num
+Postgres comum, pois o schema `auth` não existe lá. Compare a contagem com a de produção
 (`vendas`, `clientes`, `produtos`, `parcelas`).
 
 Erros esperados e como contornar:
@@ -86,8 +91,9 @@ Erros esperados e como contornar:
 - Funções do schema `auth` (`auth.jwt()`, `auth.uid()`) inexistentes: as
   policies RLS e algumas funções falharão. Crie versões próprias, lendo
   `request.jwt.claims`, ou reescreva as policies.
-- Se `auth` causar muitos erros, restaure apenas `public` e `app_private`
-  (dados de `auth` são opcionais fora do Supabase) e trate usuários à parte.
+- Os dados de `auth` ficam em `auth_data.sql`, separado: num Postgres comum
+  basta não aplicá-lo (restaura-se só `public` e `app_private`) e tratar
+  usuários à parte. Ele contém hashes bcrypt; proteja-o como segredo.
 - Use `psql -v ON_ERROR_STOP=0` (padrão) e revise os erros: apenas os acima são
   aceitáveis; qualquer erro em tabelas de domínio deve ser investigado.
 

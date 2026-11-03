@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Backup portável do Venstoque (Postgres puro): roles, schema e dados
-# (public, app_private e auth), com SHA256SUMS.
+# (public e app_private; auth em arquivo separado), com SHA256SUMS.
 #
 # Uso: tool/backup_supabase.sh <arquivo-env-com-SUPABASE_DB_URL> <diretório-destino>
 #
@@ -64,8 +64,11 @@ echo "Gerando schema.sql..."
 supabase db dump --db-url "$db_url" -f "$pasta/schema.sql" --schema public,app_private
 echo "Gerando data.sql..."
 supabase db dump --db-url "$db_url" -f "$pasta/data.sql" --data-only --use-copy \
-  --schema public,app_private,auth
+  --schema public,app_private
+echo "Gerando auth_data.sql (sensível: auth.users com hashes bcrypt)..."
+supabase db dump --db-url "$db_url" -f "$pasta/auth_data.sql" --data-only --use-copy \
+  --schema auth
 
-(cd "$pasta" && sha256sum roles.sql schema.sql data.sql > SHA256SUMS)
+(cd "$pasta" && sha256sum roles.sql schema.sql data.sql auth_data.sql > SHA256SUMS)
 echo "Backup concluído em: $pasta"
 echo "Verifique com: (cd \"$pasta\" && sha256sum -c SHA256SUMS)"
