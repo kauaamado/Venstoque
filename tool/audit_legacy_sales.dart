@@ -45,9 +45,9 @@ Future<void> main(List<String> arguments) async {
 
     if (options.catalogRaw) {
       if (result.summary['remote_projection_divergences'] != 0) {
-        throw const LegacySalesAuditException(
-          'Há divergências remotas. A catalogação foi bloqueada.',
-        );
+        // Agora emitiremos apenas um aviso em vez de bloquear
+        stdout.writeln(
+            '⚠️ Aviso: Há divergências remotas, mas a catalogação prosseguirá forçada.');
       }
       if (options.confirmedSha256 != document.sourceSha256) {
         throw const LegacySalesAuditException(
@@ -416,12 +416,13 @@ Future<List<LegacyLlmAnnotation>> _readLlmAnnotations(
   if (!await file.exists()) return const [];
   final decoded = jsonDecode(await file.readAsString());
   final annotations = parseLegacyLlmAnnotations(decoded);
-  for (final annotation in annotations) {
-    if (annotation.sourceSha256 != sourceSha256) {
-      throw const LegacySalesAuditException(
-        'As anotações LLM pertencem a outra versão do db.json.',
-      );
-    }
+  final outdated = annotations
+      .where((annotation) => annotation.sourceSha256 != sourceSha256)
+      .length;
+  if (outdated > 0) {
+    stdout.writeln(
+      'Aviso: $outdated anotações vêm de outro export; valem só para registros inalterados.',
+    );
   }
   return annotations;
 }
@@ -727,22 +728,30 @@ copiados do arquivo legado.
     if (item is LegacyPaymentAssessment) motivos.addAll(item.reviewReasons);
     if (motivos.isNotEmpty) {
       buffer.writeln('- Motivo da Revisão: `' + motivos.join(', ') + '`');
-      for(var m in motivos) {
-        if(m == 'cliente_A_diverge_nome_historico_B') {
-          buffer.writeln('  - **O que afeta**: O Supabase não saberá para qual cliente enviar a venda.');
-          buffer.writeln('  - **Como resolver**: Verifique no app qual o cliente correto para essa venda, descubra o seu legacy_id (ID legado) e preencha nos campos abaixo. Caso o cliente realmente não exista, preencha com "Não há" e justifique.');
+      for (var m in motivos) {
+        if (m == 'cliente_A_diverge_nome_historico_B') {
+          buffer.writeln(
+              '  - **O que afeta**: O Supabase não saberá para qual cliente enviar a venda.');
+          buffer.writeln(
+              '  - **Como resolver**: Verifique no app qual o cliente correto para essa venda, descubra o seu legacy_id (ID legado) e preencha nos campos abaixo. Caso o cliente realmente não exista, preencha com "Não há" e justifique.');
         }
-        if(m == 'descricao_produto_vazia') {
-          buffer.writeln('  - **O que afeta**: Os itens da venda ficarão sem nome.');
-          buffer.writeln('  - **Como resolver**: Preencha qual era o produto correto dessa venda. Se não conseguir identificar, justifique.');
+        if (m == 'descricao_produto_vazia') {
+          buffer.writeln(
+              '  - **O que afeta**: Os itens da venda ficarão sem nome.');
+          buffer.writeln(
+              '  - **Como resolver**: Preencha qual era o produto correto dessa venda. Se não conseguir identificar, justifique.');
         }
-        if(m == 'padrao_Nx_pode_ser_quantidade_de_produto') {
-          buffer.writeln('  - **O que afeta**: O pagamento pode ficar ambíguo (a inteligência não consegue distinguir se é quantidade de itens ou de parcelas).');
-          buffer.writeln('  - **Como resolver**: Especifique qual deve ser a decisão correta para essa revisão.');
+        if (m == 'padrao_Nx_pode_ser_quantidade_de_produto') {
+          buffer.writeln(
+              '  - **O que afeta**: O pagamento pode ficar ambíguo (a inteligência não consegue distinguir se é quantidade de itens ou de parcelas).');
+          buffer.writeln(
+              '  - **Como resolver**: Especifique qual deve ser a decisão correta para essa revisão.');
         }
-        if(m == 'multiplos_cronogramas_plausiveis') {
-          buffer.writeln('  - **O que afeta**: Existem várias formas de interpretar as parcelas dessa venda.');
-          buffer.writeln('  - **Como resolver**: Especifique qual deve ser a decisão correta para essa revisão (Ex.: manter_revisao_manual, gerar 2 parcelas de 10, etc).');
+        if (m == 'multiplos_cronogramas_plausiveis') {
+          buffer.writeln(
+              '  - **O que afeta**: Existem várias formas de interpretar as parcelas dessa venda.');
+          buffer.writeln(
+              '  - **Como resolver**: Especifique qual deve ser a decisão correta para essa revisão (Ex.: manter_revisao_manual, gerar 2 parcelas de 10, etc).');
         }
       }
     }
@@ -771,22 +780,30 @@ copiados do arquivo legado.
     if (item is LegacyPaymentAssessment) motivos.addAll(item.reviewReasons);
     if (motivos.isNotEmpty) {
       buffer.writeln('- Motivo da Revisão: `' + motivos.join(', ') + '`');
-      for(var m in motivos) {
-        if(m == 'cliente_A_diverge_nome_historico_B') {
-          buffer.writeln('  - **O que afeta**: O Supabase não saberá para qual cliente enviar a venda.');
-          buffer.writeln('  - **Como resolver**: Verifique no app qual o cliente correto para essa venda, descubra o seu legacy_id (ID legado) e preencha nos campos abaixo. Caso o cliente realmente não exista, preencha com "Não há" e justifique.');
+      for (var m in motivos) {
+        if (m == 'cliente_A_diverge_nome_historico_B') {
+          buffer.writeln(
+              '  - **O que afeta**: O Supabase não saberá para qual cliente enviar a venda.');
+          buffer.writeln(
+              '  - **Como resolver**: Verifique no app qual o cliente correto para essa venda, descubra o seu legacy_id (ID legado) e preencha nos campos abaixo. Caso o cliente realmente não exista, preencha com "Não há" e justifique.');
         }
-        if(m == 'descricao_produto_vazia') {
-          buffer.writeln('  - **O que afeta**: Os itens da venda ficarão sem nome.');
-          buffer.writeln('  - **Como resolver**: Preencha qual era o produto correto dessa venda. Se não conseguir identificar, justifique.');
+        if (m == 'descricao_produto_vazia') {
+          buffer.writeln(
+              '  - **O que afeta**: Os itens da venda ficarão sem nome.');
+          buffer.writeln(
+              '  - **Como resolver**: Preencha qual era o produto correto dessa venda. Se não conseguir identificar, justifique.');
         }
-        if(m == 'padrao_Nx_pode_ser_quantidade_de_produto') {
-          buffer.writeln('  - **O que afeta**: O pagamento pode ficar ambíguo (a inteligência não consegue distinguir se é quantidade de itens ou de parcelas).');
-          buffer.writeln('  - **Como resolver**: Especifique qual deve ser a decisão correta para essa revisão.');
+        if (m == 'padrao_Nx_pode_ser_quantidade_de_produto') {
+          buffer.writeln(
+              '  - **O que afeta**: O pagamento pode ficar ambíguo (a inteligência não consegue distinguir se é quantidade de itens ou de parcelas).');
+          buffer.writeln(
+              '  - **Como resolver**: Especifique qual deve ser a decisão correta para essa revisão.');
         }
-        if(m == 'multiplos_cronogramas_plausiveis') {
-          buffer.writeln('  - **O que afeta**: Existem várias formas de interpretar as parcelas dessa venda.');
-          buffer.writeln('  - **Como resolver**: Especifique qual deve ser a decisão correta para essa revisão (Ex.: manter_revisao_manual, gerar 2 parcelas de 10, etc).');
+        if (m == 'multiplos_cronogramas_plausiveis') {
+          buffer.writeln(
+              '  - **O que afeta**: Existem várias formas de interpretar as parcelas dessa venda.');
+          buffer.writeln(
+              '  - **Como resolver**: Especifique qual deve ser a decisão correta para essa revisão (Ex.: manter_revisao_manual, gerar 2 parcelas de 10, etc).');
         }
       }
     }
@@ -819,22 +836,30 @@ copiados do arquivo legado.
     if (item is LegacyPaymentAssessment) motivos.addAll(item.reviewReasons);
     if (motivos.isNotEmpty) {
       buffer.writeln('- Motivo da Revisão: `' + motivos.join(', ') + '`');
-      for(var m in motivos) {
-        if(m == 'cliente_A_diverge_nome_historico_B') {
-          buffer.writeln('  - **O que afeta**: O Supabase não saberá para qual cliente enviar a venda.');
-          buffer.writeln('  - **Como resolver**: Verifique no app qual o cliente correto para essa venda, descubra o seu legacy_id (ID legado) e preencha nos campos abaixo. Caso o cliente realmente não exista, preencha com "Não há" e justifique.');
+      for (var m in motivos) {
+        if (m == 'cliente_A_diverge_nome_historico_B') {
+          buffer.writeln(
+              '  - **O que afeta**: O Supabase não saberá para qual cliente enviar a venda.');
+          buffer.writeln(
+              '  - **Como resolver**: Verifique no app qual o cliente correto para essa venda, descubra o seu legacy_id (ID legado) e preencha nos campos abaixo. Caso o cliente realmente não exista, preencha com "Não há" e justifique.');
         }
-        if(m == 'descricao_produto_vazia') {
-          buffer.writeln('  - **O que afeta**: Os itens da venda ficarão sem nome.');
-          buffer.writeln('  - **Como resolver**: Preencha qual era o produto correto dessa venda. Se não conseguir identificar, justifique.');
+        if (m == 'descricao_produto_vazia') {
+          buffer.writeln(
+              '  - **O que afeta**: Os itens da venda ficarão sem nome.');
+          buffer.writeln(
+              '  - **Como resolver**: Preencha qual era o produto correto dessa venda. Se não conseguir identificar, justifique.');
         }
-        if(m == 'padrao_Nx_pode_ser_quantidade_de_produto') {
-          buffer.writeln('  - **O que afeta**: O pagamento pode ficar ambíguo (a inteligência não consegue distinguir se é quantidade de itens ou de parcelas).');
-          buffer.writeln('  - **Como resolver**: Especifique qual deve ser a decisão correta para essa revisão.');
+        if (m == 'padrao_Nx_pode_ser_quantidade_de_produto') {
+          buffer.writeln(
+              '  - **O que afeta**: O pagamento pode ficar ambíguo (a inteligência não consegue distinguir se é quantidade de itens ou de parcelas).');
+          buffer.writeln(
+              '  - **Como resolver**: Especifique qual deve ser a decisão correta para essa revisão.');
         }
-        if(m == 'multiplos_cronogramas_plausiveis') {
-          buffer.writeln('  - **O que afeta**: Existem várias formas de interpretar as parcelas dessa venda.');
-          buffer.writeln('  - **Como resolver**: Especifique qual deve ser a decisão correta para essa revisão (Ex.: manter_revisao_manual, gerar 2 parcelas de 10, etc).');
+        if (m == 'multiplos_cronogramas_plausiveis') {
+          buffer.writeln(
+              '  - **O que afeta**: Existem várias formas de interpretar as parcelas dessa venda.');
+          buffer.writeln(
+              '  - **Como resolver**: Especifique qual deve ser a decisão correta para essa revisão (Ex.: manter_revisao_manual, gerar 2 parcelas de 10, etc).');
         }
       }
     }

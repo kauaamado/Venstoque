@@ -111,6 +111,96 @@ void main() {
     expect(validated.productSplits, hasLength(1));
   });
 
+  test('anotação de export anterior vale se o registro não mudou', () {
+    final fixture = _fixture(
+      description: r'Kit com 2x R$ 30,00',
+      totalCents: 10000,
+      receivedCents: 10000,
+    );
+    final pending = auditLegacyPayments(
+      document: fixture.document,
+      empresaId: _empresaId,
+      remote: fixture.remote,
+    ).assessments.single;
+    final annotation = LegacyLlmAnnotation(
+      sourceSha256: 'f' * 64,
+      recordSha256: pending.recordSha256,
+      legacyId: 10,
+      authoritative: const {
+        'q': 10,
+        'A': 1,
+        'B': 'Cliente original',
+        'C': '21999999999',
+        'w_cents': 10000,
+        'x_cents': 10000,
+        'D_cents': 0,
+      },
+      paymentKind: LegacyPaymentKind.aVista,
+      entryCents: 10000,
+      installments: const [],
+      evidence: const [
+        LegacyPaymentEvidence(field: 'y', quote: r'2x R$ 30,00'),
+      ],
+      confidence: 'high',
+      rationale: 'O trecho descreve quantidade de produto.',
+      productSplits: const [
+        LegacyProductSplitSuggestion(exactExcerpt: r'2x R$ 30,00'),
+      ],
+    );
+    final result = auditLegacyPayments(
+      document: fixture.document,
+      empresaId: _empresaId,
+      remote: fixture.remote,
+      llmAnnotations: [annotation],
+    ).assessments.single;
+
+    expect(result.classificationSource, 'llm_validated');
+  });
+
+  test('anotação é rejeitada quando o registro mudou', () {
+    final fixture = _fixture(
+      description: r'Kit com 2x R$ 30,00',
+      totalCents: 10000,
+      receivedCents: 10000,
+    );
+    final annotation = LegacyLlmAnnotation(
+      sourceSha256: 'f' * 64,
+      recordSha256: 'e' * 64,
+      legacyId: 10,
+      authoritative: const {
+        'q': 10,
+        'A': 1,
+        'B': 'Cliente original',
+        'C': '21999999999',
+        'w_cents': 10000,
+        'x_cents': 10000,
+        'D_cents': 0,
+      },
+      paymentKind: LegacyPaymentKind.aVista,
+      entryCents: 10000,
+      installments: const [],
+      evidence: const [
+        LegacyPaymentEvidence(field: 'y', quote: r'2x R$ 30,00'),
+      ],
+      confidence: 'high',
+      rationale: 'O trecho descreve quantidade de produto.',
+      productSplits: const [
+        LegacyProductSplitSuggestion(exactExcerpt: r'2x R$ 30,00'),
+      ],
+    );
+    final result = auditLegacyPayments(
+      document: fixture.document,
+      empresaId: _empresaId,
+      remote: fixture.remote,
+      llmAnnotations: [annotation],
+    ).assessments.single;
+
+    expect(
+      result.reviewReasons,
+      contains('anotacao_llm_rejeitada:record_sha256_divergente'),
+    );
+  });
+
   test('rejeita hash, evidência, valor e data inventados pela LLM', () {
     final fixture = _fixture(
       description: r'Produto parcelado 2x R$ 50,00 10/09/2026 10/10/2026',

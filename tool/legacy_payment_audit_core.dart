@@ -922,9 +922,6 @@ _LlmValidation _validateLlmAnnotation({
   required LegacyLlmAnnotation annotation,
 }) {
   final errors = <String>[];
-  if (annotation.sourceSha256 != document.sourceSha256) {
-    errors.add('source_sha256_divergente');
-  }
   if (annotation.recordSha256 != legacySaleRecordSha256(sale)) {
     errors.add('record_sha256_divergente');
   }
