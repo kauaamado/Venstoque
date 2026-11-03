@@ -54,6 +54,7 @@ app.*.map.json
 .env
 .env.migration
 .env.migration.*
+!.env.migration.example
 
 # Planejamento local
 /PLAN.md

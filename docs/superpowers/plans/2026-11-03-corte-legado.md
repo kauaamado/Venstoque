@@ -113,7 +113,7 @@
   - `projectRefFromUrl('https://abcdefghijklmnopqrst.supabase.co')` → `'abcdefghijklmnopqrst'`; `'http://127.0.0.1:54321'` → `'local'`; `'https://exemplo.com'` → throws `LegacyMigrationException`.
   - `sha256OfFile` de arquivo temporário com conteúdo `abc` → `'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'`.
   - `assertApplyGuards` lança para cada uma das quatro mensagens e não lança quando ref e hash coincidem.
-  
+
   Em `test/legacy_migration_core_test.dart`:
   - `'requireEmpty aborta quando o tenant já tem dados'`: gateway com um cliente remoto; `run(..., apply: true, requireEmpty: true)` → throws `LegacyMigrationException` com mensagem contendo `'não está vazio'`; `totalInsertCalls == 0`.
   - `'requireEmpty permite tenant vazio'`: gateway vazio → `report.inserted['vendas'] == plan.vendas.length`.

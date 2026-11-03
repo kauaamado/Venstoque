@@ -18,7 +18,11 @@ referências reais, chaves ou dados de clientes neste arquivo.
 - [ ] 1.2 Ensaio geral no Dev aprovado (seção 8) e, se possível, ensaio local
       (seção 9).
 - [ ] 1.3 Venstoque App verificado **somente em modo leitura**:
-  - migrations aplicadas iguais às 4 locais em `supabase/migrations/`;
+  - migrations aplicadas iguais às 4 locais em `supabase/migrations/`:
+    `20260805110000_snapshot_existing_domain`,
+    `20260805120000_add_sync_v2_backend`,
+    `20260806015327_sync_v2_stock_history`,
+    `20260819224334_add_legacy_sales_raw_catalog`;
   - a empresa existe;
   - o usuário do pai tem `app_metadata.empresa_id` (nunca `user_metadata`);
   - o tenant está vazio (clientes, produtos, vendas, itens, parcelas);
@@ -108,9 +112,11 @@ dart run tool/cutover_report.dart --empresa-id <UUID-da-empresa> \
 ```
 
   Gera `build/cutover/totais.json` e `build/cutover/saldos_clientes.csv`
-  (separador `;`; abre no LibreOffice ou Excel). Códigos de saída: 0 confere,
-  1 divergência (ou falha ao buscar dados remotos: nesse caso confirme que o
-  `totais.json` foi regenerado), 2 erro de uso.
+  (separador `;`; abre no LibreOffice ou Excel). As saídas antigas são apagadas no início,
+  antes de qualquer chamada remota. Códigos de saída: 0 confere, 1 divergência
+  (relatório gravado), 2 erro de uso (argumentos/ambiente), 3 relatório não
+  gerado (falha ao ler o Supabase ou dado remoto inválido; nenhum arquivo é
+  deixado). Com 2 ou 3, não há relatório: não libere.
 - [ ] 7.2 Esperado: `CONFERE`. Com `DIVERGENTE`, não libere; vá à seção 10.
 - [ ] 7.3 O pai confere o CSV de saldos por cliente com o caderno/app antigo.
 - [ ] 7.4 Após a aprovação do pai, liberar o login do app novo.
@@ -129,7 +135,9 @@ dart run tool/reset_legacy_tenant.dart --empresa-id <UUID-da-empresa> \
   --env .env.migration --confirm-project lztaijxiywgsgazyhtiq
 ```
 
-Esse reset só aceita o ref do Dev e `local`; **recusa produção**.
+Esse reset só aceita o ref do Dev e `local`; **recusa produção**. Atenção:
+qualquer URL `localhost`/`127.0.0.1` é tratada como `local`; nunca rode o reset
+por um túnel SSH apontando para a produção.
 
 ## 9. Ensaio local (pendente)
 
@@ -139,6 +147,8 @@ Depois de instalar:
 - [ ] 9.1 `supabase start` e `supabase db reset --local` (aplica as
       migrations e `supabase/seed.sql`, que cria a empresa
       `00000000-0000-4000-8000-0000000000e1`, "Empresa de Ensaio").
+      O seed está habilitado em `supabase/config.toml`; rodadas de pgTAP
+      ainda podem usar `--no-seed`.
 - [ ] 9.2 Criar um env local com `SUPABASE_URL=http://127.0.0.1:54321` e a
       chave de serviço local exibida por `supabase status`.
 - [ ] 9.3 `migrate_legacy.dart --dry-run` e depois:
@@ -176,19 +186,31 @@ b) **Conflito ou divergência após a retomada**: o tenant de produção foi
 
 ```sql
 begin;
-delete from parcelas   where empresa_id = '<UUID-da-empresa>';
-delete from itens_venda where empresa_id = '<UUID-da-empresa>';
-delete from vendas     where empresa_id = '<UUID-da-empresa>';
-delete from produtos   where empresa_id = '<UUID-da-empresa>';
-delete from clientes   where empresa_id = '<UUID-da-empresa>';
--- conferir antes de confirmar (todos devem dar 0):
-select count(*) from parcelas    where empresa_id = '<UUID-da-empresa>';
-select count(*) from itens_venda where empresa_id = '<UUID-da-empresa>';
-select count(*) from vendas      where empresa_id = '<UUID-da-empresa>';
-select count(*) from produtos    where empresa_id = '<UUID-da-empresa>';
-select count(*) from clientes    where empresa_id = '<UUID-da-empresa>';
-commit;  -- ou rollback; se algo não estiver como esperado
+do $$
+declare v_empresa uuid := '<UUID-da-empresa>';
+begin
+  if (select count(*) from public.empresas where id = v_empresa) <> 1 then
+    raise exception 'Empresa % não encontrada; nada foi apagado.', v_empresa;
+  end if;
+  delete from public.parcelas    where empresa_id = v_empresa;
+  delete from public.itens_venda where empresa_id = v_empresa;
+  delete from public.vendas      where empresa_id = v_empresa;
+  delete from public.produtos    where empresa_id = v_empresa;
+  delete from public.clientes    where empresa_id = v_empresa;
+end $$;
+select 'parcelas' t, count(*) from public.parcelas where empresa_id = '<UUID-da-empresa>'
+union all select 'itens_venda', count(*) from public.itens_venda where empresa_id = '<UUID-da-empresa>'
+union all select 'vendas', count(*) from public.vendas where empresa_id = '<UUID-da-empresa>'
+union all select 'produtos', count(*) from public.produtos where empresa_id = '<UUID-da-empresa>'
+union all select 'clientes', count(*) from public.clientes where empresa_id = '<UUID-da-empresa>';
+rollback; -- 1ª execução: pré-visualização (tudo deve ser 0, e nada é gravado)
 ```
+
+   O SQL Editor executa o script inteiro de uma vez, então não há como pausar
+   para conferir antes de confirmar. Por isso: rode **uma vez** como está
+   (pré-visualização, termina em `rollback`) e confirme que todas as contagens
+   são 0. Depois rode **de novo** trocando o `rollback;` final por `commit;`,
+   somente com autorização explícita do usuário naquele momento.
 
    Depois, refaça a partir do passo 6.1, com `--require-empty`.
 
