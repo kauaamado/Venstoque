@@ -46,14 +46,73 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('não calcula lucro de vendas do sistema antigo', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final sales = _FakeSaleProvider(
+      history: [
+        {
+          'data_venda': DateTime(2025, 5, 10).toIso8601String(),
+          'valor_total': 100.0,
+          'tipo_pagamento': 'a_vista',
+          'legacy_id': 7,
+          'clientes': {'nome': 'Cliente antigo'},
+          'itens_venda': [
+            {
+              'quantidade': 1,
+              'custo_unitario': 0.0,
+              'produtos': {'nome': 'Produto antigo'},
+            },
+          ],
+          'parcelas': <Map<String, dynamic>>[],
+        },
+      ],
+    );
+    final sync = SyncController(_FakeSyncGateway());
+    addTearDown(sales.dispose);
+    addTearDown(sync.dispose);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<SaleProvider>.value(value: sales),
+          ChangeNotifierProvider<SyncController>.value(value: sync),
+        ],
+        child: const MaterialApp(home: SalesHistoryScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Total: ${AppFormatters.formatCurrency(100)}'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Lucro: ${AppFormatters.formatCurrency(0)}'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Lucro não inclui vendas do sistema antigo'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }
 
 class _FakeSaleProvider extends ChangeNotifier implements SaleProvider {
+  _FakeSaleProvider({List<Map<String, dynamic>>? history}) : _history = history;
+
+  final List<Map<String, dynamic>>? _history;
+
   @override
   bool get isLoading => false;
 
   @override
-  List<Map<String, dynamic>> get salesHistory => [
+  List<Map<String, dynamic>> get salesHistory =>
+      _history ??
+      [
         {
           'data_venda': DateTime(2026, 8, 10).toIso8601String(),
           'valor_total': 100.0,

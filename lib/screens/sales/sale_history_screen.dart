@@ -136,6 +136,14 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
                               totals['pendente'] ?? 0,
                               Colors.orangeAccent,
                             ),
+                            if ((totals['legado'] ?? 0) > 0)
+                              const Text(
+                                'Lucro não inclui vendas do sistema antigo',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.white54,
+                                ),
+                              ),
                           ],
                         ),
                         children: events.map(_buildEventTile).toList(),
@@ -159,6 +167,8 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
       final saleDate = DateTime.parse(sale['data_venda'].toString());
       final items = (sale['itens_venda'] as List?) ?? const [];
       final installments = (sale['parcelas'] as List?) ?? const [];
+      // Vendas do sistema antigo não têm custo conhecido: não entram no lucro.
+      final isLegacy = sale['legacy_id'] != null;
       var totalCost = 0.0;
       final productDescriptions = <String>[];
 
@@ -181,11 +191,12 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
           totals,
           saleDate,
           value,
-          value - totalCost,
+          isLegacy ? 0 : value - totalCost,
           customer,
           productDescriptions.join(', '),
           paymentType == 'a_vista' ? 'À Vista' : 'Sem parcelas',
           isPending: false,
+          isLegacy: isLegacy,
         );
         continue;
       }
@@ -201,11 +212,12 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
           totals,
           date,
           value,
-          value - totalCost / installments.length,
+          isLegacy ? 0 : value - totalCost / installments.length,
           customer,
           productDescriptions.join(', '),
           'Parcelado (P: ${installment['numero_parcela']}/${installments.length})',
           isPending: installment['status']?.toString() != 'pago',
+          isLegacy: isLegacy,
         );
       }
     }
@@ -221,6 +233,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
     String products,
     String payment, {
     required bool isPending,
+    bool isLegacy = false,
   }) {
     final monthKey = DateTime(date.year, date.month);
     grouped.putIfAbsent(monthKey, () => []).add({
@@ -238,6 +251,9 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
     month['lucro'] = (month['lucro'] ?? 0) + profit;
     if (isPending) {
       month['pendente'] = (month['pendente'] ?? 0) + value;
+    }
+    if (isLegacy) {
+      month['legado'] = 1;
     }
   }
 

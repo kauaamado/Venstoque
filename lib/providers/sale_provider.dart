@@ -566,6 +566,7 @@ class SaleProvider with ChangeNotifier {
       'data_venda': snapshot.sale.dataVenda.toIso8601String(),
       'valor_total': snapshot.sale.valorTotal,
       'tipo_pagamento': snapshot.sale.tipoPagamento,
+      'legacy_id': snapshot.sale.legacyId,
       'clientes': {
         'local_id': snapshot.customer?.id.toString(),
         'nome': snapshot.customer?.nome ?? 'Cliente não informado',
