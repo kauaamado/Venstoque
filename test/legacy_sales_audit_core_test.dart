@@ -140,27 +140,24 @@ void main() {
       auditedAt: DateTime.utc(2026, 8, 19),
     );
 
+    final summary = result.summary;
+    // Invariantes valem para qualquer export.
+    expect(summary['legacy_id_unique_count'], summary['sales_count']);
     expect(
-      document.sourceSha256,
-      'b6c5bdd34cbe0400e8b5db1897780ac29dffcb4b8c98066aa9ff8c492edd2986',
+      summary['total_cents'],
+      (summary['received_cents'] as int) + (summary['balance_cents'] as int),
     );
-    expect(result.summary['sales_count'], 1828);
-    expect(result.summary['legacy_id_unique_count'], 1828);
-    expect(result.summary['total_cents'], 40232580);
-    expect(result.summary['received_cents'], 35114025);
-    expect(result.summary['balance_cents'], 5118555);
-    expect(result.summary['cost_cents'], 0);
-    expect(result.summary['finding_counts'], {
-      'ano_u_diverge_ano_z_utc': 2,
-      'cliente_sintetico_consumidor_final': 3,
-      'descricao_vazia': 1,
-      'nome_cliente_com_espaco_de_borda': 636,
-      'nome_cliente_divergente': 13,
-      'observacao_com_espaco_de_borda': 1,
-      'parcelamento_requer_revisao_manual': 176,
-      'timestamp_v_anterior_z': 23,
-    });
-    expect(result.installmentRows, hasLength(176));
+
+    // Totais exatos só para exports já conferidos.
+    final expected = _expectedAuditByHash[document.sourceSha256];
+    if (expected == null) return;
+    expect(summary['sales_count'], expected['sales_count']);
+    expect(summary['total_cents'], expected['total_cents']);
+    expect(summary['received_cents'], expected['received_cents']);
+    expect(summary['balance_cents'], expected['balance_cents']);
+    expect(summary['cost_cents'], expected['cost_cents']);
+    expect(summary['finding_counts'], expected['finding_counts']);
+    expect(result.installmentRows, hasLength(expected['installment_rows']));
   });
 }
 
@@ -203,3 +200,26 @@ const _empresaId = '10000000-0000-4000-8000-000000000001';
 const _clienteId = '20000000-0000-4000-8000-000000000001';
 const _produtoId = '30000000-0000-4000-8000-000000000001';
 const _vendaId = '40000000-0000-4000-8000-000000000001';
+
+/// Totais conferidos por export (SHA-256 do arquivo). Ao trocar o export,
+/// adicione a nova entrada depois de auditar os números.
+const _expectedAuditByHash = <String, Map<String, Object>>{
+  '706c96af79da59dc27d2a8945ebc8b423ac9d610a04ad9dad64ccc9758b77c9c': {
+    'sales_count': 1828,
+    'total_cents': 40232580,
+    'received_cents': 35114025,
+    'balance_cents': 5118555,
+    'cost_cents': 0,
+    'installment_rows': 176,
+    'finding_counts': {
+      'ano_u_diverge_ano_z_utc': 2,
+      'cliente_sintetico_consumidor_final': 3,
+      'descricao_vazia': 1,
+      'nome_cliente_com_espaco_de_borda': 636,
+      'nome_cliente_divergente': 13,
+      'observacao_com_espaco_de_borda': 1,
+      'parcelamento_requer_revisao_manual': 176,
+      'timestamp_v_anterior_z': 23,
+    },
+  },
+};

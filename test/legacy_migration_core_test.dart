@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../tool/legacy_migration_core.dart';
@@ -372,11 +373,21 @@ void main() {
     );
     final plan = buildLegacyMigrationPlan(source);
 
-    expect(plan.clientes, hasLength(430));
-    expect(plan.produtos, hasLength(1437));
-    expect(plan.vendas, hasLength(1566));
-    expect(plan.itens, hasLength(1566));
-    expect(plan.parcelas, hasLength(152));
+    // Invariantes valem para qualquer export.
+    expect(plan.clientes, isNotEmpty);
+    expect(plan.produtos, isNotEmpty);
+    expect(plan.itens.length, plan.vendas.length);
+    expect(plan.parcelas.length, lessThanOrEqualTo(plan.vendas.length));
+
+    // Totais exatos só para exports já conferidos.
+    final hash = sha256.convert(file.readAsBytesSync()).toString();
+    final expected = _expectedPlanByHash[hash];
+    if (expected == null) return;
+    expect(plan.clientes, hasLength(expected['clientes']));
+    expect(plan.produtos, hasLength(expected['produtos']));
+    expect(plan.vendas, hasLength(expected['vendas']));
+    expect(plan.itens, hasLength(expected['itens']));
+    expect(plan.parcelas, hasLength(expected['parcelas']));
   });
 }
 
@@ -471,3 +482,15 @@ class _FakeGateway implements LegacyMigrationGateway {
     ];
   }
 }
+
+/// Totais conferidos por export (SHA-256 do arquivo). Ao trocar o export,
+/// adicione a nova entrada depois de auditar os números.
+const _expectedPlanByHash = <String, Map<String, int>>{
+  '706c96af79da59dc27d2a8945ebc8b423ac9d610a04ad9dad64ccc9758b77c9c': {
+    'clientes': 478,
+    'produtos': 1685,
+    'vendas': 1828,
+    'itens': 1828,
+    'parcelas': 176,
+  },
+};

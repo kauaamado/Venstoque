@@ -135,7 +135,8 @@ void main() {
 
     final updated = await isar.produtoLocals.get(product.id);
     expect(updated!.quantidadeEstoque, 8);
-    expect(updated.precoCusto, 12);
+    // Custo médio ponderado: (3 × 10 + 5 × 12) / 8 = 11,25.
+    expect(updated.precoCusto, closeTo(11.25, 0.0001));
     expect(updated.valorVenda, 24);
     expect(updated.fornecedor, 'Fornecedor atualizado');
   });
@@ -214,6 +215,38 @@ void main() {
     );
 
     expect(provider.products.single.nome, 'Inserido fora do provider');
+  });
+
+  test('registerEntry calcula custo medio ponderado movel corretamente',
+      () async {
+    const initialProduct = ProdutoModel(
+      nome: 'Perfume Teste',
+      categoria: 'Perfumes',
+      fornecedor: 'Fornecedor A',
+      precoCusto: 20.0,
+      valorVenda: 50.0,
+      quantidadeEstoque: 10,
+    );
+
+    await provider.addProduct(initialProduct);
+    final saved = provider.products.single;
+
+    final entry = EstoqueModel(
+      produtoId: saved.localId!,
+      quantidade: 10,
+      custoUnitario: 40.0,
+      fornecedor: 'Fornecedor B',
+      complemento: '',
+      novoValorVenda: 60.0,
+    );
+
+    await provider.registerEntry(entry, 60.0);
+
+    final updated = provider.products.single;
+    expect(updated.quantidadeEstoque, 20);
+    expect(updated.precoCusto, 30.0); // (10 * 20 + 10 * 40) / 20 = 30.0
+    expect(updated.valorVenda, 60.0);
+    expect(updated.fornecedor, 'Fornecedor B');
   });
 }
 

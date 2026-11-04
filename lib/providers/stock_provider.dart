@@ -104,9 +104,19 @@ class StockProvider with ChangeNotifier {
           throw StateError('Produto local não encontrado.');
         }
 
+        final int oldStock = current.quantidadeEstoque;
+        final double oldCost = current.precoCusto;
+        final int entryQty = entry.quantidade;
+        final double entryCost = entry.custoUnitario;
+
+        final int updatedStock = oldStock + entryQty;
+        final double updatedCost = (oldStock > 0 && updatedStock > 0)
+            ? ((oldStock * oldCost) + (entryQty * entryCost)) / updatedStock
+            : entryCost;
+
         current
-          ..quantidadeEstoque += entry.quantidade
-          ..precoCusto = entry.custoUnitario
+          ..quantidadeEstoque = updatedStock
+          ..precoCusto = updatedCost
           ..valorVenda = newPrice
           ..fornecedor = entry.fornecedor.trim()
           ..syncRevision = current.syncRevision + 1
