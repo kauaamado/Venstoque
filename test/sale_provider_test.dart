@@ -266,6 +266,80 @@ void main() {
     final storedInstallment = await isar.parcelaLocals.get(installment.id);
     expect(storedInstallment!.syncPending, isTrue);
   });
+
+  test('mantém itens e parcelas ligados só por link Isar', () async {
+    final product = ProdutoLocal()
+      ..empresaId = empresaId
+      ..nome = 'Produto antigo';
+    final sale = VendaLocal()
+      ..empresaId = empresaId
+      ..valorTotal = 50
+      ..tipoPagamento = 'fiado';
+    final item = ItemVendaLocal()
+      ..empresaId = empresaId
+      ..quantidade = 1
+      ..precoUnitario = 50;
+    final installment = ParcelaLocal()
+      ..empresaId = empresaId
+      ..numeroParcela = 1
+      ..valor = 50;
+    await isar.writeTxn(() async {
+      await isar.produtoLocals.put(product);
+      await isar.vendaLocals.put(sale);
+      item.venda.value = sale;
+      item.produto.value = product;
+      installment.venda.value = sale;
+      await isar.itemVendaLocals.put(item);
+      await isar.parcelaLocals.put(installment);
+      await item.venda.save();
+      await item.produto.save();
+      await installment.venda.save();
+    });
+
+    await provider.loadSales();
+
+    final history = provider.salesHistory.single;
+    expect(history['itens_venda'] as List, hasLength(1));
+    expect(history['parcelas'] as List, hasLength(1));
+  });
+
+  test('carrega 1000 vendas à vista sem consultas por venda', () async {
+    final product = ProdutoLocal()
+      ..empresaId = empresaId
+      ..nome = 'Produto';
+    final customer = ClienteLocal()
+      ..empresaId = empresaId
+      ..nome = 'Cliente';
+    await isar.writeTxn(() async {
+      await isar.produtoLocals.put(product);
+      await isar.clienteLocals.put(customer);
+      for (var i = 0; i < 1000; i++) {
+        final sale = VendaLocal()
+          ..empresaId = empresaId
+          ..clienteLocalId = customer.id.toString()
+          ..valorTotal = 10
+          ..tipoPagamento = 'a_vista';
+        final saleId = await isar.vendaLocals.put(sale);
+        await isar.itemVendaLocals.put(
+          ItemVendaLocal()
+            ..empresaId = empresaId
+            ..vendaLocalId = saleId
+            ..produtoLocalId = product.id
+            ..quantidade = 1
+            ..precoUnitario = 10,
+        );
+      }
+    });
+
+    final stopwatch = Stopwatch()..start();
+    await provider.loadSales();
+    stopwatch.stop();
+
+    // ignore: avoid_print
+    print('refresh de 1000 vendas: ${stopwatch.elapsedMilliseconds} ms');
+    expect(provider.sales, hasLength(1000));
+    expect(stopwatch.elapsedMilliseconds, lessThan(600));
+  });
 }
 
 ClienteModel _customerDto(ClienteLocal customer) {

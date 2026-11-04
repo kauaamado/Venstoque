@@ -449,6 +449,7 @@ class SaleProvider with ChangeNotifier {
         .findAll();
     final customersById = {for (final item in customers) item.id: item};
     final productsById = {for (final item in products) item.id: item};
+    final saleIds = {for (final sale in localSales) sale.id};
     final itemsBySale = <int, List<ItemVendaLocal>>{};
     for (final item in allItems) {
       final saleId = item.vendaLocalId;
@@ -463,6 +464,29 @@ class SaleProvider with ChangeNotifier {
         installmentsBySale.putIfAbsent(saleId, () => []).add(installment);
       }
     }
+    // Registros antigos só ligados pelo IsarLink (sem vendaLocalId) são
+    // resolvidos em lote, uma vez, em vez de uma consulta por venda.
+    final orphanItems =
+        await _isar.itemVendaLocals.filter().vendaLocalIdIsNull().findAll();
+    for (final item in orphanItems) {
+      await item.venda.load();
+      final saleId = item.venda.value?.id;
+      if (saleId != null && saleIds.contains(saleId)) {
+        itemsBySale.putIfAbsent(saleId, () => []).add(item);
+      }
+    }
+    final orphanInstallments =
+        await _isar.parcelaLocals.filter().vendaLocalIdIsNull().findAll();
+    for (final installment in orphanInstallments) {
+      await installment.venda.load();
+      final saleId = installment.venda.value?.id;
+      if (saleId != null && saleIds.contains(saleId)) {
+        installmentsBySale.putIfAbsent(saleId, () => []).add(installment);
+      }
+    }
+    for (final installments in installmentsBySale.values) {
+      installments.sort((a, b) => a.numeroParcela.compareTo(b.numeroParcela));
+    }
     final snapshots = <_SaleSnapshot>[];
 
     for (final sale in localSales) {
@@ -470,13 +494,7 @@ class SaleProvider with ChangeNotifier {
           ? null
           : customersById[int.tryParse(sale.clienteLocalId!)];
       customer ??= await _loadCustomerFallback(sale);
-      var items = itemsBySale[sale.id] ?? const <ItemVendaLocal>[];
-      if (items.isEmpty) {
-        items = await _isar.itemVendaLocals
-            .filter()
-            .venda((query) => query.idEqualTo(sale.id))
-            .findAll();
-      }
+      final items = itemsBySale[sale.id] ?? const <ItemVendaLocal>[];
       final itemSnapshots = <_ItemSnapshot>[];
       for (final item in items) {
         ProdutoLocal? product = item.produtoLocalId == null
@@ -488,14 +506,8 @@ class SaleProvider with ChangeNotifier {
         }
         itemSnapshots.add(_ItemSnapshot(item, product));
       }
-      var installments = installmentsBySale[sale.id] ?? const <ParcelaLocal>[];
-      if (installments.isEmpty) {
-        installments = await _isar.parcelaLocals
-            .filter()
-            .venda((query) => query.idEqualTo(sale.id))
-            .sortByNumeroParcela()
-            .findAll();
-      }
+      final installments =
+          installmentsBySale[sale.id] ?? const <ParcelaLocal>[];
       snapshots.add(
         _SaleSnapshot(
           sale,
