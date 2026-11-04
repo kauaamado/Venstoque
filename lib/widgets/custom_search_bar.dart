@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
 
+/// Campo de busca reutilizável.
+///
+/// Use [onChanged] para filtrar a cada tecla (listas pequenas) ou
+/// [onSubmitted] para buscar só quando o usuário confirmar no teclado
+/// (listas grandes). Limpar o campo notifica os dois com texto vazio.
 class CustomSearchBar extends StatefulWidget {
   final String hintText;
-  final ValueChanged<String> onChanged;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
 
   const CustomSearchBar({
     super.key,
     required this.hintText,
-    required this.onChanged,
+    this.onChanged,
+    this.onSubmitted,
   });
 
   @override
@@ -28,6 +35,9 @@ class _CustomSearchBarState extends State<CustomSearchBar> {
   Widget build(BuildContext context) {
     return TextField(
       controller: _controller,
+      textInputAction: widget.onSubmitted != null
+          ? TextInputAction.search
+          : TextInputAction.done,
       decoration: InputDecoration(
         labelText: widget.hintText,
         prefixIcon: const Icon(Icons.search),
@@ -37,7 +47,8 @@ class _CustomSearchBarState extends State<CustomSearchBar> {
                 onPressed: () {
                   _controller.clear();
                   setState(() => _hasText = false);
-                  widget.onChanged(''); // Avisa a tela que a busca foi limpa
+                  widget.onChanged?.call('');
+                  widget.onSubmitted?.call('');
                 },
               )
             : null,
@@ -47,8 +58,9 @@ class _CustomSearchBarState extends State<CustomSearchBar> {
       ),
       onChanged: (value) {
         setState(() => _hasText = value.isNotEmpty);
-        widget.onChanged(value); // Envia o texto digitado para a tela
+        widget.onChanged?.call(value);
       },
+      onSubmitted: widget.onSubmitted,
     );
   }
 }

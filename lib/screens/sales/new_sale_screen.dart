@@ -88,11 +88,18 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     final customers = context.watch<CustomerProvider>().customers;
     final selected = context.watch<SaleProvider>().selectedCustomer;
 
-    final List<ClienteModel> filteredCustomers = SearchHelper.filterList(
-      items: customers,
-      query: _searchCustomerQuery,
-      searchBy: (c) => c.nome,
-    );
+    // Só busca depois que o nome é confirmado no teclado: listar todos os
+    // clientes de uma vez deixava a tela pesada.
+    final bool hasCustomerQuery = _searchCustomerQuery.trim().isNotEmpty;
+    final List<ClienteModel> filteredCustomers = hasCustomerQuery
+        ? SearchHelper.filterList(
+            items: customers,
+            query: _searchCustomerQuery,
+            searchBy: (c) => c.nome,
+          )
+        : [
+            if (selected != null) selected,
+          ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -108,7 +115,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
               ),
               SizedBox(height: 4),
               Text(
-                'Busque e toque no cliente para selecionar',
+                'Digite o nome, toque em buscar no teclado e escolha o cliente',
                 style: TextStyle(fontSize: 14, color: Colors.grey),
               ),
             ],
@@ -116,7 +123,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         ),
         CustomSearchBar(
           hintText: 'Buscar cliente pelo nome...',
-          onChanged: (val) {
+          onSubmitted: (val) {
             setState(() {
               _searchCustomerQuery = val;
             });
@@ -126,6 +133,9 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         if (customers.isEmpty) ...[
           const Text(
               'Nenhum cliente cadastrado. Cadastre um cliente para prosseguir.'),
+        ] else if (!hasCustomerQuery && filteredCustomers.isEmpty) ...[
+          const Text('Digite o nome do cliente e confirme para buscar.',
+              style: TextStyle(color: Colors.grey)),
         ] else if (filteredCustomers.isEmpty) ...[
           const Text('Nenhum cliente encontrado com esse nome.',
               style: TextStyle(color: Colors.grey)),
