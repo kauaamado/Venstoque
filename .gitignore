@@ -60,6 +60,11 @@ app.*.map.json
 .env.*
 !.env.migration.example
 
+# Assinatura Android
+android/key.properties
+*.jks
+*.keystore
+
 # Planejamento local
 /PLAN.md
 /.superpowers/
