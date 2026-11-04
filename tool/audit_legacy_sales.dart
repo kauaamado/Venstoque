@@ -725,9 +725,9 @@ copiados do arquivo legado.
     buffer.writeln('### Venda legada ${item.legacyId}');
     buffer.writeln();
     final motivos = <String>[...item.blockers];
-    if (item is LegacyPaymentAssessment) motivos.addAll(item.reviewReasons);
+    motivos.addAll(item.reviewReasons);
     if (motivos.isNotEmpty) {
-      buffer.writeln('- Motivo da Revisão: `' + motivos.join(', ') + '`');
+      buffer.writeln("- Motivo da Revisão: `${motivos.join(', ')}`");
       for (var m in motivos) {
         if (m == 'cliente_A_diverge_nome_historico_B') {
           buffer.writeln(
@@ -777,9 +777,9 @@ copiados do arquivo legado.
     buffer.writeln('### Venda legada ${item.legacyId}');
     buffer.writeln();
     final motivos = <String>[...item.blockers];
-    if (item is LegacyPaymentAssessment) motivos.addAll(item.reviewReasons);
+    motivos.addAll(item.reviewReasons);
     if (motivos.isNotEmpty) {
-      buffer.writeln('- Motivo da Revisão: `' + motivos.join(', ') + '`');
+      buffer.writeln("- Motivo da Revisão: `${motivos.join(', ')}`");
       for (var m in motivos) {
         if (m == 'cliente_A_diverge_nome_historico_B') {
           buffer.writeln(
@@ -833,9 +833,9 @@ copiados do arquivo legado.
     buffer.writeln('### Venda legada ${item.legacyId}');
     buffer.writeln();
     final motivos = <String>[...item.blockers];
-    if (item is LegacyPaymentAssessment) motivos.addAll(item.reviewReasons);
+    motivos.addAll(item.reviewReasons);
     if (motivos.isNotEmpty) {
-      buffer.writeln('- Motivo da Revisão: `' + motivos.join(', ') + '`');
+      buffer.writeln("- Motivo da Revisão: `${motivos.join(', ')}`");
       for (var m in motivos) {
         if (m == 'cliente_A_diverge_nome_historico_B') {
           buffer.writeln(
