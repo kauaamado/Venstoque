@@ -12,6 +12,28 @@ val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
+    val missing = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+        .filter { keystoreProperties.getProperty(it).isNullOrBlank() }
+    if (missing.isNotEmpty()) {
+        throw GradleException(
+            "android/key.properties incompleto: faltam ${missing.joinToString()}. " +
+                "Veja docs/runbooks/release-android.md.",
+        )
+    }
+}
+
+// Release sem keystore só com opt-in explícito: um APK de produção assinado com a
+// chave de debug obrigaria a desinstalar o app (e perder dados) na próxima versão.
+val allowDebugSigning = System.getenv("VENSTOQUE_DEBUG_SIGNING") == "1"
+gradle.taskGraph.whenReady {
+    val buildsRelease = allTasks.any { it.name.contains("Release") }
+    if (buildsRelease && !keystorePropertiesFile.exists() && !allowDebugSigning) {
+        throw GradleException(
+            "android/key.properties não encontrado: o release seria assinado com a " +
+                "chave de DEBUG. Configure a keystore (docs/runbooks/release-android.md) " +
+                "ou, só para testes, rode com VENSTOQUE_DEBUG_SIGNING=1.",
+        )
+    }
 }
 
 android {

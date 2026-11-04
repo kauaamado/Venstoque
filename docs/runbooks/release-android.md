@@ -32,8 +32,17 @@ keyAlias=venstoque
 keyPassword=SENHA_DA_KEYSTORE
 ```
 
-Sem esse arquivo, o build de release continua funcionando, mas assinado com a
-chave de debug — serve só para testes, nunca para o celular de produção.
+Sem esse arquivo, o build de **release falha** de propósito, para evitar um APK
+de produção assinado com a chave de debug. Builds de debug (`flutter run`)
+continuam funcionando normalmente. Para um release de teste com a chave de
+debug, rode com opt-in explícito:
+
+```bash
+VENSTOQUE_DEBUG_SIGNING=1 fvm flutter build apk --release
+```
+
+Nunca instale um APK gerado assim no celular de produção. Se o arquivo existir
+mas faltar algum dos 4 campos, o build também falha e diz qual campo falta.
 
 ## 3. Gerar e conferir o APK
 
