@@ -66,6 +66,15 @@ Future<void> main(List<String> arguments) async {
   } on FormatException {
     stderr.writeln('O arquivo de dados ou ambiente possui formato inválido.');
     exitCode = 2;
+  } on PostgrestException catch (error) {
+    // Código e mensagem do PostgREST ajudam a diagnosticar sem expor dados;
+    // `details` pode conter valores de linhas e fica de fora.
+    stderr.writeln('A migração foi interrompida antes de gravar. '
+        'Erro do Supabase: código ${error.code ?? '-'}: ${error.message}');
+    stderr.writeln(
+        'Se for um erro temporário (por exemplo PGRST002), aguarde um minuto '
+        'e rode o mesmo comando de novo.');
+    exitCode = 1;
   } catch (error) {
     stderr.writeln(
         'A migração foi interrompida. Consulte o relatório e o erro do Supabase.');
