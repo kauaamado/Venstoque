@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../models/produto_model.dart';
 import '../../providers/stock_provider.dart';
 import '../../utils/constants.dart';
+import '../../widgets/category_dropdown.dart';
+import '../../widgets/supplier_dropdown.dart';
 
 class RegisterProductScreen extends StatefulWidget {
   const RegisterProductScreen({super.key, this.product});
@@ -23,34 +25,7 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
   String? _selectedCategory;
   String? _selectedSupplier;
 
-  static const _defaultCategories = [
-    'Perfumes',
-    'Eletrônicos',
-    'Relógios',
-    'Copos',
-    'Garrafas',
-    'Camisas',
-    'Canecas',
-  ];
-
-  static const _defaultSuppliers = [
-    'Papo de Boleiro',
-    'Rasha',
-    'Smart Mania',
-    'Outros',
-  ];
-
   bool get _isEditing => widget.product != null;
-
-  List<String> get _categories => _optionsIncluding(
-        _defaultCategories,
-        widget.product?.categoria,
-      );
-
-  List<String> get _suppliers => _optionsIncluding(
-        _defaultSuppliers,
-        widget.product?.fornecedor,
-      );
 
   @override
   void initState() {
@@ -84,17 +59,8 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
           child: Column(
             children: [
               const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                initialValue: _selectedCategory,
-                decoration: const InputDecoration(labelText: 'Categoria'),
-                items: _categories
-                    .map(
-                      (category) => DropdownMenuItem(
-                        value: category,
-                        child: Text(category),
-                      ),
-                    )
-                    .toList(),
+              CategoryDropdown(
+                value: _selectedCategory,
                 onChanged: (value) {
                   setState(() => _selectedCategory = value);
                 },
@@ -125,17 +91,8 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
                 validator: _requiredValue,
               ),
               const SizedBox(height: 24),
-              DropdownButtonFormField<String>(
-                initialValue: _selectedSupplier,
-                decoration: const InputDecoration(labelText: 'Fornecedor'),
-                items: _suppliers
-                    .map(
-                      (supplier) => DropdownMenuItem(
-                        value: supplier,
-                        child: Text(supplier),
-                      ),
-                    )
-                    .toList(),
+              SupplierDropdown(
+                value: _selectedSupplier,
                 onChanged: (value) {
                   setState(() => _selectedSupplier = value);
                 },
@@ -215,13 +172,6 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
         SnackBar(content: Text('Erro ao salvar produto: $error')),
       );
     }
-  }
-
-  List<String> _optionsIncluding(List<String> defaults, String? current) {
-    if (current == null || current.isEmpty || defaults.contains(current)) {
-      return defaults;
-    }
-    return [current, ...defaults];
   }
 
   String? _requiredValue(String? value) {

@@ -5,6 +5,7 @@ import '../../models/estoque_model.dart';
 import '../../models/produto_model.dart';
 import '../../providers/stock_provider.dart';
 import '../../utils/constants.dart';
+import '../../widgets/supplier_dropdown.dart';
 
 class RegisterEntryScreen extends StatefulWidget {
   const RegisterEntryScreen({super.key});
@@ -18,13 +19,6 @@ class _RegisterEntryScreenState extends State<RegisterEntryScreen> {
   final _quantityController = TextEditingController();
   final _costController = TextEditingController();
   final _salePriceController = TextEditingController();
-
-  static const _suppliers = [
-    'Papo de Boleiro',
-    'Rasha',
-    'Smart Mania',
-    'Outros',
-  ];
 
   String? _selectedSupplier;
   String? _selectedCategory;
@@ -139,22 +133,8 @@ class _RegisterEntryScreenState extends State<RegisterEntryScreen> {
                 validator: _requiredValue,
               ),
               const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                key: ValueKey(
-                  'entry-supplier-${_selectedSupplier ?? 'unselected'}',
-                ),
-                initialValue: _suppliers.contains(_selectedSupplier)
-                    ? _selectedSupplier
-                    : null,
-                decoration: const InputDecoration(labelText: 'Fornecedor'),
-                items: _suppliers
-                    .map(
-                      (supplier) => DropdownMenuItem(
-                        value: supplier,
-                        child: Text(supplier),
-                      ),
-                    )
-                    .toList(),
+              SupplierDropdown(
+                value: _selectedSupplier,
                 onChanged: (value) {
                   setState(() => _selectedSupplier = value);
                 },

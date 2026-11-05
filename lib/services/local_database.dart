@@ -2,6 +2,7 @@ import 'package:isar_community/isar.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../models/local/cliente_model.dart';
+import '../models/local/catalogo_model.dart';
 import '../models/local/item_venda_model.dart';
 import '../models/local/parcela_model.dart';
 import '../models/local/produto_model.dart';
@@ -14,6 +15,7 @@ class LocalDatabase {
   static const List<CollectionSchema<dynamic>> schemas = [
     ClienteLocalSchema,
     ProdutoLocalSchema,
+    CatalogoLocalSchema,
     VendaLocalSchema,
     ItemVendaLocalSchema,
     ParcelaLocalSchema,

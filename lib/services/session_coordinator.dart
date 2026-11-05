@@ -1,6 +1,7 @@
 import 'package:isar_community/isar.dart';
 
 import '../models/local/cliente_model.dart';
+import '../models/local/catalogo_model.dart';
 import '../models/local/item_venda_model.dart';
 import '../models/local/parcela_model.dart';
 import '../models/local/produto_model.dart';
@@ -74,6 +75,10 @@ class SessionCoordinator {
           .empresaIdEqualTo(_tenantId)
           .deleteAll();
       await _isar.clienteLocals
+          .filter()
+          .empresaIdEqualTo(_tenantId)
+          .deleteAll();
+      await _isar.catalogoLocals
           .filter()
           .empresaIdEqualTo(_tenantId)
           .deleteAll();

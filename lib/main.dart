@@ -11,9 +11,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'providers/auth_controller.dart';
 import 'models/sync_report.dart';
+import 'providers/category_provider.dart';
 import 'providers/customer_provider.dart';
 import 'providers/sale_provider.dart';
 import 'providers/store_name_provider.dart';
+import 'providers/supplier_provider.dart';
 import 'providers/stock_provider.dart';
 import 'providers/sync_controller.dart';
 import 'screens/auth/access_blocked_screen.dart';
@@ -125,6 +127,18 @@ class VenstoqueApp extends StatelessWidget {
         ),
         ChangeNotifierProvider(
           create: (_) => StockProvider(
+            isar,
+            empresaId: empresaId,
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => CategoryProvider(
+            isar,
+            empresaId: empresaId,
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => SupplierProvider(
             isar,
             empresaId: empresaId,
           ),

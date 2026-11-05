@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/produto_model.dart';
+import '../../providers/category_provider.dart';
 import '../../providers/stock_provider.dart';
+import '../../providers/supplier_provider.dart';
 import '../../providers/sync_controller.dart';
 import '../../utils/constants.dart';
 import '../../utils/formatters.dart';
@@ -10,6 +12,7 @@ import '../../utils/search_helper.dart';
 import '../../utils/sync_feedback.dart';
 import '../../widgets/custom_search_bar.dart';
 import '../../widgets/sync_status_button.dart';
+import '../catalog/catalog_management_screen.dart';
 import 'register_entry_screen.dart';
 import 'register_product_screen.dart';
 
@@ -52,6 +55,17 @@ class _StockManagementScreenState extends State<StockManagementScreen> {
     showSyncFeedback(context, report);
   }
 
+  void _openCatalog(String catalog) {
+    final screen = catalog == 'fornecedores'
+        ? CatalogManagementScreen<SupplierProvider>(
+            labels: CatalogLabels.fornecedores,
+          )
+        : CatalogManagementScreen<CategoryProvider>(
+            labels: CatalogLabels.categorias,
+          );
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<StockProvider>();
@@ -78,7 +92,17 @@ class _StockManagementScreenState extends State<StockManagementScreen> {
         title: const Text('Gerenciar Estoque'),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
-        actions: const [SyncStatusButton()],
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: 'Cadastros',
+            onSelected: _openCatalog,
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'fornecedores', child: Text('Fornecedores')),
+              PopupMenuItem(value: 'categorias', child: Text('Categorias')),
+            ],
+          ),
+          const SyncStatusButton(),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: _refreshProducts,

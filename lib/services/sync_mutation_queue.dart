@@ -4,6 +4,8 @@ import 'package:isar_community/isar.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/local/cliente_model.dart';
+import '../models/catalogo_tipo.dart';
+import '../models/local/catalogo_model.dart';
 import '../models/local/produto_model.dart';
 import '../models/local/sync_state_model.dart';
 
@@ -65,6 +67,51 @@ class SyncMutationQueue {
               ? 'insert'
               : (produto.pendingDelete ? 'delete' : 'update')),
       baseRowVersion: produto.rowVersion == 0 ? null : produto.rowVersion,
+      payload: payload,
+    );
+  }
+
+  static Future<void> queueCatalogo({
+    required Isar isar,
+    required String tenantId,
+    required CatalogoTipo tipo,
+    required CatalogoLocal item,
+    String? operation,
+  }) async {
+    final resolvedOperation = operation ??
+        (item.supabaseId == null
+            ? 'insert'
+            : (item.pendingDelete ? 'delete' : 'update'));
+    final payload = <String, dynamic>{'nome': item.nome};
+
+    // Um update ainda na fila absorve o seguinte (update ou delete): enviar
+    // dois comandos com a mesma versão base geraria conflito no servidor.
+    if (resolvedOperation == 'update' || resolvedOperation == 'delete') {
+      final pendingUpdate = await isar.syncMutationLocals
+          .filter()
+          .tenantIdEqualTo(tenantId)
+          .entityEqualTo(tipo.entity)
+          .localIdEqualTo(item.id)
+          .stateEqualTo('queued')
+          .operationEqualTo('update')
+          .findFirst();
+      if (pendingUpdate != null) {
+        pendingUpdate
+          ..operation = resolvedOperation
+          ..payloadJson = jsonEncode(payload);
+        await isar.syncMutationLocals.put(pendingUpdate);
+        return;
+      }
+    }
+
+    await _queue(
+      isar: isar,
+      tenantId: tenantId,
+      entity: tipo.entity,
+      localId: item.id,
+      remoteId: item.supabaseId,
+      operation: resolvedOperation,
+      baseRowVersion: item.rowVersion == 0 ? null : item.rowVersion,
       payload: payload,
     );
   }

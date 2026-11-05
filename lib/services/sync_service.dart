@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:isar_community/isar.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../models/catalogo_tipo.dart';
 import '../models/local/cliente_model.dart';
 import '../models/local/item_venda_model.dart';
 import '../models/local/parcela_model.dart';
@@ -13,6 +14,7 @@ import '../models/local/venda_model.dart';
 import '../models/local/sync_state_model.dart';
 import '../models/sync_report.dart';
 import '../utils/constants.dart';
+import 'catalogo_sync.dart';
 import 'sync_gateway.dart';
 import 'sync_worker.dart';
 
@@ -128,6 +130,9 @@ class SyncService implements SyncGateway {
 
   Future<void> _pushAll() async {
     await _runStageSafely('push outbox', _pushOutbox);
+    for (final tipo in CatalogoTipo.values) {
+      await _runStageSafely('push ${tipo.stage}', () => _pushCatalogo(tipo));
+    }
     // A ordem garante que todos os UUIDs exigidos pelos filhos já existam.
     await _runStageSafely('push clientes', _pushClientes);
     await _runStageSafely('push produtos', _pushProdutos);
@@ -142,18 +147,18 @@ class SyncService implements SyncGateway {
         .filter()
         .tenantIdEqualTo(_empresaId)
         .stateEqualTo('queued')
+        .not()
+        .entityEqualTo(CatalogoTipo.fornecedores.entity)
+        .and()
+        .not()
+        .entityEqualTo(CatalogoTipo.categorias.entity)
         .sortByCreatedAt()
         .limit(200)
         .findAll();
     if (allMutations.isEmpty) return;
-    final stockMutations =
-        allMutations.where((mutation) => mutation.entity == 'estoque').toList();
-    final mutations = allMutations
-        .where(
-          (mutation) =>
-              mutation.entity != 'estoque' && mutation.entity != 'venda_graph',
-        )
-        .toList();
+    final partition = partitionOutbox(allMutations);
+    final stockMutations = partition.stock;
+    final mutations = partition.generic;
     if (mutations.isEmpty) {
       await _pushStockOutbox(stockMutations);
       return;
@@ -192,6 +197,16 @@ class SyncService implements SyncGateway {
       throw StateError('Resposta inválida do lote de sincronização.');
     }
 
+    await _applyBatchResults(mutations, response);
+    await _pushStockOutbox(stockMutations);
+  }
+
+  /// Aplica a resposta de um lote às mutations enviadas.
+  Future<void> _applyBatchResults(
+    List<SyncMutationLocal> mutations,
+    List<dynamic> response, {
+    String stage = 'push outbox',
+  }) async {
     final byOperation = <String, Map<String, dynamic>>{
       for (final item in response)
         if (item is Map && item['operation_id'] != null)
@@ -211,10 +226,60 @@ class SyncService implements SyncGateway {
         } else {
           await _markMutationNeedsAttention(mutation, message, code: code);
         }
-        _logError('push outbox', mutation.id, message);
+        _logError(stage, mutation.id, message);
+        if (CatalogoTipo.isCatalogEntity(mutation.entity) &&
+            (code == '40001' || code == '23505')) {
+          await releaseRejectedCatalogo(isar: _isar, mutation: mutation);
+        }
       }
     }
-    await _pushStockOutbox(stockMutations);
+  }
+
+  /// Envia as mutations de um catálogo em estágio próprio: uma falha aqui
+  /// (rede ou RPC ainda não implantada) não interrompe estoque nem o lote
+  /// genérico.
+  Future<void> _pushCatalogo(CatalogoTipo tipo) async {
+    final queued = await _isar.syncMutationLocals
+        .filter()
+        .tenantIdEqualTo(_empresaId)
+        .entityEqualTo(tipo.entity)
+        .stateEqualTo('queued')
+        .sortByCreatedAt()
+        .limit(200)
+        .findAll();
+    if (queued.isEmpty) return;
+
+    final commands = <Map<String, dynamic>>[];
+    final sendable = <SyncMutationLocal>[];
+    for (final mutation in queued) {
+      try {
+        final payload = jsonDecode(mutation.payloadJson);
+        if (payload is! Map<String, dynamic>) {
+          throw const FormatException('Payload de sincronização inválido.');
+        }
+        commands.add(<String, dynamic>{
+          'operation_id': mutation.operationId,
+          'operation': mutation.operation,
+          'record_id': mutation.remoteId,
+          'base_row_version': mutation.baseRowVersion,
+          'data': payload,
+        });
+        sendable.add(mutation);
+      } catch (error, stackTrace) {
+        await _markMutationNeedsAttention(mutation, '$error');
+        _logError('push ${tipo.stage}', mutation.id, error, stackTrace);
+      }
+    }
+    if (commands.isEmpty) return;
+
+    final response = await _client.rpc(tipo.batchRpc, params: {
+      'p_empresa_id': _empresaId,
+      'p_commands': commands,
+    });
+    if (response is! List) {
+      throw StateError('Resposta inválida do lote de ${tipo.entity}.');
+    }
+    await _applyBatchResults(sendable, response, stage: 'push ${tipo.stage}');
   }
 
   Future<void> _pushStockOutbox(List<SyncMutationLocal> mutations) async {
@@ -308,6 +373,14 @@ class SyncService implements SyncGateway {
             ..pendingDelete = false;
           await _isar.produtoLocals.put(local);
         }
+      } else if (CatalogoTipo.isCatalogEntity(mutation.entity) &&
+          mutation.localId != null) {
+        await completeCatalogoMutation(
+          isar: _isar,
+          mutation: mutation,
+          remoteId: remoteId,
+          rowVersion: rowVersion,
+        );
       } else if (mutation.entity == 'parcelas' && mutation.localId != null) {
         final local = await _isar.parcelaLocals.get(mutation.localId!);
         if (local != null) {
@@ -371,6 +444,13 @@ class SyncService implements SyncGateway {
 
   Future<void> _pullAll() async {
     final clientes = await _runPullStageSafely('pull clientes', _pullClientes);
+    final catalogos = <CatalogoTipo, Set<String>?>{
+      for (final tipo in CatalogoTipo.values)
+        tipo: await _runPullStageSafely(
+          'pull ${tipo.stage}',
+          () => _pullCatalogo(tipo),
+        ),
+    };
     final produtos = await _runPullStageSafely('pull produtos', _pullProdutos);
     final vendas = await _runPullStageSafely('pull vendas', _pullVendas);
     final itens =
@@ -398,6 +478,32 @@ class SyncService implements SyncGateway {
     }
     if (produtos != null) await _reconcileProdutos(produtos);
     if (clientes != null) await _reconcileClientes(clientes);
+    for (final entry in catalogos.entries) {
+      final remoteIds = entry.value;
+      if (remoteIds == null) continue;
+      await _runStageSafely(
+        'reconciliação de ${entry.key.entity}',
+        () => reconcileCatalogo(
+          isar: _isar,
+          empresaId: _empresaId,
+          tipo: entry.key,
+          remoteIds: remoteIds,
+        ),
+      );
+    }
+  }
+
+  Future<Set<String>?> _pullCatalogo(CatalogoTipo tipo) async {
+    final rows = await _fetchBootstrapRows(tipo.entity);
+    if (rows == null) return null;
+    final seen = await applyRemoteCatalogo(
+      isar: _isar,
+      empresaId: _empresaId,
+      tipo: tipo,
+      rows: rows,
+    );
+    _logPullSummary(tipo.entity, rows.length, seen.length);
+    return seen;
   }
 
   Future<void> _pullSalesGraph() async {
@@ -1269,12 +1375,19 @@ class SyncService implements SyncGateway {
     String? afterId;
     try {
       while (true) {
-        final response = await _client.rpc('sync_bootstrap_page', params: {
-          'p_empresa_id': _empresaId,
-          'p_entity': entity,
-          'p_after_id': afterId,
-          'p_limit': 200,
-        });
+        final catalogo = CatalogoTipo.fromEntity(entity);
+        final response = catalogo != null
+            ? await _client.rpc(catalogo.pageRpc, params: {
+                'p_empresa_id': _empresaId,
+                'p_after_id': afterId,
+                'p_limit': 200,
+              })
+            : await _client.rpc('sync_bootstrap_page', params: {
+                'p_empresa_id': _empresaId,
+                'p_entity': entity,
+                'p_after_id': afterId,
+                'p_limit': 200,
+              });
         if (response is! List) {
           throw StateError('Resposta inválida do bootstrap de $entity.');
         }
