@@ -170,11 +170,7 @@ class CustomerProfileScreen extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            history['tipo_pagamento']
-                                    ?.toString()
-                                    .toUpperCase()
-                                    .replaceAll('_', ' ') ??
-                                '-',
+                            history['tipo_pagamento']?.toString() ?? '-',
                             style: const TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,

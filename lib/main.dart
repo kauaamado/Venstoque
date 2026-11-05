@@ -13,6 +13,7 @@ import 'providers/auth_controller.dart';
 import 'models/sync_report.dart';
 import 'providers/customer_provider.dart';
 import 'providers/sale_provider.dart';
+import 'providers/store_name_provider.dart';
 import 'providers/stock_provider.dart';
 import 'providers/sync_controller.dart';
 import 'screens/auth/access_blocked_screen.dart';
@@ -133,6 +134,16 @@ class VenstoqueApp extends StatelessWidget {
             isar,
             empresaId: empresaId,
           ),
+        ),
+        Provider<StoreNameProvider>(
+          create: (_) => StoreNameProvider(() async {
+            final row = await Supabase.instance.client
+                .from('empresas')
+                .select('nome_fantasia')
+                .eq('id', empresaId)
+                .maybeSingle();
+            return row?['nome_fantasia']?.toString();
+          }),
         ),
         Provider<SyncService>(
           create: (_) => SyncService(

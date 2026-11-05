@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/sale_provider.dart';
+import '../../providers/store_name_provider.dart';
 import '../../providers/sync_controller.dart';
+import '../../utils/collection_message.dart';
 import '../../utils/constants.dart';
 import '../../utils/formatters.dart';
 import '../../utils/sync_feedback.dart';
@@ -232,28 +234,84 @@ class _ReceivablesScreenState extends State<ReceivablesScreen> {
               ),
             ),
             const SizedBox(height: 4),
-            InkWell(
-              onTap: () => _showPaymentDialog(item),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                decoration: BoxDecoration(
-                  color: Colors.green,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: const Text(
-                  'QUITAR',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                InkWell(
+                  onTap: () => _chargeInstallment(item),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: Colors.teal,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: const Text(
+                      'COBRAR',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(width: 6),
+                InkWell(
+                  onTap: () => _showPaymentDialog(item),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: Colors.green,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: const Text(
+                      'QUITAR',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _chargeInstallment(Map<String, dynamic> item) async {
+    final customer = _customerMap(item);
+    final storeNames = context.read<StoreNameProvider>();
+    try {
+      final storeName = await storeNames.load();
+      final message = buildCollectionMessage(
+        customerName: customer['nome']?.toString() ?? '',
+        installmentNumber: (item['numero_parcela'] as num?)?.toInt() ?? 1,
+        value: (item['valor'] as num?)?.toDouble() ?? 0,
+        dueDate: DateTime.parse(item['data_vencimento'].toString()),
+        storeName: storeName,
+      );
+      await WhatsAppHelper.sendMessage(
+        customer['celular']?.toString() ?? '',
+        message,
+      );
+    } on WhatsAppException catch (error) {
+      _showError(error.message);
+    } catch (error) {
+      debugPrint('Erro inesperado ao cobrar parcela: $error');
+      _showError('Não foi possível abrir o WhatsApp.');
+    }
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: AppColors.error),
     );
   }
 

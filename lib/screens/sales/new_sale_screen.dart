@@ -471,7 +471,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
       if (tipoPagamento == 'a_vista') {
         formaPagamentoStr = 'À Vista';
       } else if (tipoPagamento == 'fiado') {
-        formaPagamentoStr = 'Fiado / Pendente';
+        formaPagamentoStr = 'A prazo';
         if (parcelas != null && parcelas.isNotEmpty) {
           vencimentoStr =
               '🗓️ *Vencimento:* ${AppFormatters.formatDate(parcelas.first.dataVencimento)}\n';
