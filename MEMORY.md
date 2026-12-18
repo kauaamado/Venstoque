@@ -1,138 +1,76 @@
 # Memória do projeto Venstoque
 
-Última atualização: 2026-10-27. Este arquivo é um ponto de retomada para agentes
+Última atualização: 2026-12-18. Este arquivo é um ponto de retomada para agentes
 de IA; os estados de Git, arquivos locais e ambiente remoto abaixo são uma
 fotografia desta data e precisam ser conferidos novamente antes de agir.
 
 ## Como usar esta memória
 
-- `AGENTS.md` contém as regras de trabalho, mas sua descrição de arquitetura
-  está desatualizada: ainda diz que não existem Isar, autenticação, tenant ou
-  sincronização offline. O código atual confirma que essas peças existem.
+- `AGENTS.md` contém as regras de trabalho operacionais do projeto.
 - Para comportamento implementado, priorize código em `lib/`, migrations e
   testes. `README.md` descreve a arquitetura offline-first mais recente;
   `context.md` é uma especificação inicial antiga.
 - Separe sempre estado commitado, alterações no worktree, planos e estado do
-  Supabase remoto. Não trate arquivos locais ainda sem commit como concluídos.
-- Preserve alterações locais e dados legados. Nunca leia ou exponha valores de
-  `.env`/`.env.migration`, nem inclua credenciais ou dados de `db.json` em logs,
-  relatórios públicos ou Git.
-- O usuário ficou cerca de dois meses sem trabalhar no projeto e voltou em
-  2026-10-27. Reoriente a conversa a partir deste snapshot e confira novamente
-  o estado antes de aplicar mudanças externas.
+  Supabase remoto. Nunca leia ou exponha valores de `.env`/`.env.migration`, nem
+  inclua credenciais ou dados de `db.json` em logs ou relatórios públicos.
+- O usuário retomou o projeto em 2026-10-27 e concluiu a fase de migração dos
+  dados legados e aprimoramento de estoque em 2026-10-30.
 
-## Estado do repositório em 2026-10-27
+## Avanços Recentes (2026-12-18) — Paridade Main/Dev, Sync V2 de Mídia e Corte Final
 
-- Diretório: `/home/kwamado/Development/Projects/Flutter/Venstoque`.
-- Branch `main`, em `f9a85e43699e4e0b1a24649d4a95c0a1498fe330`, alinhada com
-  `origin/main` na inspeção.
-- Último commit: `feat: implementa Sync V2 e previsão mensal`, de 2026-08-06.
-  O handoff anterior, que apontava `1d56e3b`, foi superado por este commit.
-- Não havia mudanças staged. O worktree tinha:
-  - modificados: `.gitignore`, `pubspec.yaml`, `pubspec.lock`;
-  - novos: `DESIGN.md`, `DESIGN-FAV.md`, uma migration e teste SQL de catálogo
-    bruto, ferramentas e testes de auditoria de vendas/pagamentos.
-- Preserve esses arquivos locais. Não os descarte, sobrescreva ou formate em
-  massa sem entender o trabalho que contêm.
-- `pubspec.yaml` acrescenta `crypto: ^3.0.7`; o lockfile marca `crypto` como
-  dependência direta de desenvolvimento. `.gitignore` passa a ignorar
-  `/lib/data/audit/`.
-- `DESIGN.md` e `DESIGN-FAV.md` são documentos exploratórios não commitados; não
-  representam telas já implementadas.
-- `.env`, `.env.migration` e `lib/data/db.json` existem localmente e são dados
-  ignorados pelo Git. Sua presença foi verificada sem ler seus conteúdos.
+- **Paridade 100% entre Main (`xssqoimebokpzfeqsrek`) e Dev (`lztaijxiywgsgazyhtiq`)**:
+  - Todas as migrations sincronizadas em ambos os projetos: `add_fornecedores`, `add_categorias_and_catalog_links`, `add_product_media_and_attributes` (com `WITH CHECK` no `UPDATE` de `storage.objects`, `cor text` e constraint `produtos_fotos_is_array_chk`) e `sync_v2_product_media_fields` (`public.sync_apply_batch` preservando/gravando `cor`, `imagem_url`, `fotos`, `descricao`, `anunciado_fb`, `anunciado_olx`).
+  - Bucket público `produtos-fotos` ativo em Main e Dev (leitura pública; `INSERT`/`UPDATE`/`DELETE` restritos à pasta `empresa_id` via RLS).
+- **Modelos e Sync Flutter Atualizados**:
+  - `ProdutoModel`, `ProdutoLocal` (+ `.g.dart`), `StockProvider`, `RegisterProductScreen`, `SyncMutationQueue` e `SyncService` preservam e sincronizam `cor`, `imagemUrl`, `fotos`, `descricao`, `anunciadoFb` e `anunciadoOlx`.
+  - `flutter analyze` sem issues e suíte de testes passando.
+- **Corte Final do Legado Aplicado em Produção (`xssqoimebokpzfeqsrek`)**:
+  - Export de 18/12/2026 (`SHA-256: b87177eee46a1b272f9ae92333fb5ce8de85163a388261f9ed1186e551d6f968`) ensaiado no Dev e aplicado na produção (`empresa_id: 84bc2428-8ab1-4f3c-97ea-4abd681f560e`) com `cutover_report.dart` = `CONFERE` (`0` divergências): **509 clientes**, **1.867 produtos legados**, **2.028 vendas**, **2.028 itens** e **188 parcelas pendentes**.
+- **Painel Web Multi-Empresa (`venstoque-panel`)**:
+  - Repositório: `https://github.com/kauaamado/venstoque-panel` (local: `/home/kwamado/Work/Maison-CK/painel`).
+  - Stack: Next.js 16 + TypeScript + Tailwind CSS v4 (com `ProductRepository` e `StorageAdapter` desacoplados para evitar vendor lock-in).
+  - Recursos: login com as mesmas credenciais do Venstoque (Supabase Auth + `empresa_id`), tabela densa / grade, upload com compressão automática para WebP, importação/exportação CSV e JSON, API REST (`/api/produtos` e `/api/produtos/[id]`) e Kit de Anúncio (FB Marketplace & OLX) com marca d'água opcional.
 
-## Arquitetura implementada
+## Resumo dos Avanços Recentes (2026-10-30)
+
+### 1. Atualização do Banco Legado e Auditoria
+- A exportação mais recente `db(25-10-2026).json` foi definida como `lib/data/db.json` oficial.
+- Total verificado de **1.828 vendas** com o hash SHA-256 `706c96af79da59dc27d2a8945ebc8b423ac9d610a04ad9dad64ccc9758b77c9c`.
+- As ambiguidades de pagamentos e divergências históricas de clientes foram tratadas com a importação de `REVISAO_PREENCHIDA.md` e a geração das anotações em `lib/data/audit/legacy_llm_annotations.json`.
+
+### 2. Catalogação e Migração do Legado Concluídas
+- **Migration Aplicada**: `supabase/migrations/20260819224334_add_legacy_sales_raw_catalog.sql` foi aplicada ao banco remoto do Supabase (criando `app_private.legacy_import_sources` e a RPC `legacy_catalog_source`).
+- **Catálogo Bruto Confirmado**: O comando `tool/audit_legacy_sales.dart` com `--catalog-raw` foi executado e confirmado no Supabase.
+- **Reconciliação e Migração Relacional**:
+  - `tool/legacy_migration_core.dart` foi ajustado para reconciliar vendas já enviadas por `(empresa_id, legacy_id)` e desacoplar checagens estritas de parcelas quitadas.
+  - `tool/migrate_legacy.dart` foi atualizado com liberação explícita de conexões (`client.dispose()`).
+  - `tool/migrate_legacy.dart --apply` foi executado com sucesso e gerou `build/legacy_migration_report.json`:
+    - **Clientes**: 48 novos inseridos (Total 478)
+    - **Produtos**: 257 novos inseridos (Total 1.685)
+    - **Vendas**: 263 novas inseridas (Total 1.828)
+    - **Itens de Venda**: 263 novos inseridos (Total 1.828)
+    - **Parcelas**: 147 novas inseridas (Total 176)
+
+### 3. Evolução do Modelo de Domínio (Custo Médio Ponderado Móvel)
+- Auditada a modelagem do Venstoque com base em ciências contábeis e finanças corporativas (CPC 16 / IAS 2 / Princípio do Confronto).
+- Implementada a valoração de estoque por **Custo Médio Ponderado Móvel** no reposicionamento de estoque em `StockService.registerProductEntry` e `StockProvider.registerEntry`.
+- Criado o teste unitário em `test/produto_provider_test.dart`.
+
+---
+
+## Arquitetura Implementada
 
 - App Flutter em português do Brasil, Material 3 escuro, package `venstoque`.
-- Login por e-mail/senha via Supabase Auth. `AuthGate` resolve
-  `app_metadata.empresa_id` por `TenantResolver`; cada tenant recebe providers
-  e dados locais isolados.
-- Fluxo principal: tela → provider → Isar local → `SyncService` → Supabase.
-- Isar Community é a fonte de leitura/escrita da UI. Há collections locais
-  para clientes, produtos, vendas, itens, parcelas e estado de sincronização.
-- `SyncStateLocal` mantém fase/cursor do bootstrap, cutoff, geração e estado da
-  última tentativa. `SyncMutationLocal` é a fila persistente (outbox), com
-  `operationId`, payload, versão base, tentativas e estado. Conflitos ficam em
-  `SyncConflictLocal`.
-- `SyncWorker` executa migração/pruning do Isar em isolate; somente dados
-  primitivos serializáveis atravessam a fronteira.
-- O `SyncController.start()` é chamado no bootstrap e agenda sincronização
-  depois do primeiro frame; ao voltar para foreground, sincroniza se passaram
-  pelo menos 60 segundos desde a tentativa anterior. `BootstrapGate` também
-  sincroniza quando ainda não há clientes ou produtos locais.
-- Logout passa por `SessionCoordinator`: tenta sincronizar mutações pendentes,
-  pede confirmação se ainda restarem e apaga os dados locais daquele tenant
-  antes de concluir o logout.
-- Vendas locais são gravadas em transação Isar. No remoto, `create_sale_graph`
-  fornece o fluxo atômico do grafo venda/itens/parcelas/estoque; movimentos de
-  estoque usam `sync_apply_stock_batch`.
-- Histórico recente fica local. O worker pode podar vendas remotas já
-  sincronizadas anteriores ao cutoff quando todas as parcelas estão pagas e
-  sincronizadas; confirme o efeito sobre mutações associadas antes de mudar
-  essa política. Histórico anterior é consultado paginado pela tela remota.
-- A execução web não faz parte do escopo declarado para a persistência Isar.
+- Login por e-mail/senha via Supabase Auth. `AuthGate` resolve `app_metadata.empresa_id` por `TenantResolver`; cada tenant recebe providers e dados locais isolados.
+- Fluxo principal: `Screen/Widget -> Provider -> Isar local -> SyncService -> Supabase`.
+- Persistência Isar Community local para clientes, produtos, vendas, itens, parcelas e outbox de sincronização (`SyncMutationLocal`).
+- `SyncWorker` em isolate para migração/pruning. `SessionCoordinator` para encerramento limpo de sessão.
+- Vendas locais gravadas em transação Isar; no remoto, `create_sale_graph` realiza a gravação atômica do grafo completo.
 
-## Backend e migrations
+---
 
-Migrations commitadas no `HEAD`:
+## Próximos Passos Recomendados ao Retomar
 
-- `20260805110000_snapshot_existing_domain.sql`;
-- `20260805120000_add_sync_v2_backend.sql`;
-- `20260806015327_sync_v2_stock_history.sql`.
-
-Elas definem o schema de domínio, metadados `row_version`/`updated_at`/
-`deleted_at`, tenant em itens, change log e mutations em `app_private`, RPCs de
-bootstrap/pull/histórico, lotes idempotentes e venda atômica. A migration de
-estoque/histórico acrescenta `sync_apply_stock_batch` e
-`sync_history_period_page`. Autorização de tenant deve usar exclusivamente
-`auth.jwt()->'app_metadata'->>'empresa_id'`, exigir `auth.uid()` e manter RLS.
-
-O CLI local indicava vínculo com o projeto **Venstoque Dev**, ref
-`lztaijxiywgsgazyhtiq`, em `supabase/.temp/linked-project.json`.
-Isso só confirma o vínculo local; a tabela de migrations e o schema remoto não
-foram consultados nesta inspeção. Não assuma que a migration local de catálogo
-foi aplicada no remoto.
-
-## Trabalho local de auditoria legado ainda sem commit
-
-- `tool/audit_legacy_sales.dart` audita o export `lib/data/db.json` contra um
-  snapshot remoto, gera relatórios locais e não escreve no Supabase por padrão.
-- `tool/legacy_sales_audit_core.dart` compara a projeção normalizada das vendas
-  antigas; `tool/legacy_payment_audit_core.dart` reconstrói pagamentos em
-  centavos e registra ambiguidades para revisão humana. Anotações assistidas
-  precisam ser vinculadas a hashes e evidências existentes na origem.
-- `--catalog-raw` habilita uma escrita separada e exige
-  `--confirm-sha256 <hash-exato>` igual ao hash do arquivo auditado. Antes disso,
-  a ferramenta bloqueia divergências remotas. A credencial administrativa é
-  lida de `.env.migration`, fora do app.
-- `supabase/migrations/20260819224334_add_legacy_sales_raw_catalog.sql` e seu
-  teste são untracked. O desenho guarda a origem e os registros brutos em
-  `app_private`, valida SHA-256/tamanho/formato e concede acesso administrativo
-  mínimo a `service_role`. Revisar migration, teste e ambiente antes de qualquer
-  aplicação remota; a inspeção atual não confirma aplicação nem execução.
-- Há testes novos em
-  `test/legacy_sales_audit_core_test.dart`,
-  `test/legacy_payment_audit_core_test.dart` e
-  `supabase/tests/database/legacy_sales_raw_catalog.test.sql`. Eles existem no
-  worktree; não foram executados durante a atualização desta memória.
-
-## Próximos passos seguros para retomar
-
-1. Conferir `git status`, `git diff` e os arquivos locais listados acima antes
-   de editar qualquer coisa.
-2. Confirmar com leitura protegida qual projeto e tenant estão configurados em
-   `.env.migration`; nunca imprimir as chaves.
-3. Verificar somente leitura o histórico de migrations do projeto Dev e
-   comparar com os arquivos locais. A inspeção em 2026-10-27 não confirmou o
-   estado remoto.
-4. Revisar a migration/teste de catálogo e os relatórios da auditoria, mantendo
-   qualquer correção de pagamentos sujeita à evidência e revisão humana.
-5. Depois da revisão, executar as verificações do `AGENTS.md` e os testes
-   Supabase locais disponíveis. Não usar produção para mutações.
-6. Só então decidir se a migration do catálogo está pronta para o Dev; aplicar
-   migrations remotas exige autorização explícita do usuário.
-
-Na inspeção de 2026-10-27 não foram executados testes/análise. O executável
-Supabase CLI usado numa sessão anterior já não estava em `/tmp` nem no `PATH`;
-verificar disponibilidade e descobrir os comandos com `--help` ao retomar.
+1. Se desejar re-testar em ambiente zerado, seguir a execução limpa de `audit_legacy_sales.dart` e `migrate_legacy.dart --apply`.
+2. Continuar a evolução dos KPIs no Dashboard (como Giro de Estoque, Prazo Médio de Recebimento e Taxa de Inadimplência).
+3. Manter a suíte de testes passando: `fvm flutter test`.
