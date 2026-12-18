@@ -61,14 +61,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               !sale.dataVenda.isAfter(now),
         )
         .fold<double>(0, (total, sale) => total + sale.valorTotal);
-    final receivables = sales.receivables.where((installment) {
-      final dueDate = DateTime.tryParse(
-        installment['data_vencimento']?.toString() ?? '',
-      );
-      return dueDate != null &&
-          !dueDate.isBefore(twelveMonthsAgo) &&
-          !dueDate.isAfter(now);
-    }).fold<double>(
+    // Soma todas as parcelas pendentes, inclusive as que ainda vão vencer.
+    final receivables = sales.receivables.fold<double>(
       0,
       (total, installment) =>
           total + ((installment['valor'] as num?)?.toDouble() ?? 0),
@@ -125,7 +119,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     color: AppColors.primary,
                   ),
                   SummaryCard(
-                    title: 'Valor pendente (últimos 12 meses)',
+                    title: 'Total a receber',
                     value: AppFormatters.formatCurrency(receivables),
                     icon: Icons.account_balance_wallet,
                     color: AppColors.warning,
