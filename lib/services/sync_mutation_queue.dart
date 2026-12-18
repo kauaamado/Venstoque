@@ -51,9 +51,15 @@ class SyncMutationQueue {
       'nome': produto.nome,
       'categoria': produto.categoria,
       'fornecedor': produto.fornecedor,
+      'cor': produto.cor,
       'preco_custo': produto.precoCusto,
       'valor_venda': produto.valorVenda,
       'ativo': produto.ativo,
+      'imagem_url': produto.imagemUrl,
+      'fotos': List<String>.from(produto.fotos),
+      'descricao': produto.descricao,
+      'anunciado_fb': produto.anunciadoFb,
+      'anunciado_olx': produto.anunciadoOlx,
     };
     if (includeStock) payload['quantidade_estoque'] = produto.quantidadeEstoque;
     await _queue(

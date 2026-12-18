@@ -236,22 +236,41 @@ class StockProvider with ChangeNotifier {
       nome: product.nome,
       categoria: product.categoria,
       fornecedor: product.fornecedor,
+      cor: product.cor,
       precoCusto: product.precoCusto,
       valorVenda: product.valorVenda,
       quantidadeEstoque: product.quantidadeEstoque,
       ativo: product.ativo,
+      imagemUrl: product.imagemUrl,
+      fotos: List<String>.unmodifiable(product.fotos),
+      descricao: product.descricao,
+      anunciadoFb: product.anunciadoFb,
+      anunciadoOlx: product.anunciadoOlx,
     );
   }
 
   void _applyModel(ProdutoLocal local, ProdutoModel product) {
+    final corTrimmed = product.cor?.trim();
+    final imagemTrimmed = product.imagemUrl?.trim();
+    final descricaoTrimmed = product.descricao?.trim();
     local
       ..nome = product.nome.trim()
       ..categoria = product.categoria.trim()
       ..fornecedor = product.fornecedor.trim()
+      ..cor = (corTrimmed == null || corTrimmed.isEmpty) ? null : corTrimmed
       ..precoCusto = product.precoCusto
       ..valorVenda = product.valorVenda
       ..quantidadeEstoque = product.quantidadeEstoque
-      ..ativo = product.ativo;
+      ..ativo = product.ativo
+      ..imagemUrl = (imagemTrimmed == null || imagemTrimmed.isEmpty)
+          ? null
+          : imagemTrimmed
+      ..fotos = List<String>.from(product.fotos)
+      ..descricao = (descricaoTrimmed == null || descricaoTrimmed.isEmpty)
+          ? null
+          : descricaoTrimmed
+      ..anunciadoFb = product.anunciadoFb
+      ..anunciadoOlx = product.anunciadoOlx;
   }
 
   int _requiredLocalId(String? value) {

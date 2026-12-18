@@ -17,73 +17,103 @@ const ProdutoLocalSchema = CollectionSchema(
   name: r'ProdutoLocal',
   id: -2867617703037322759,
   properties: {
-    r'ativo': PropertySchema(
+    r'anunciadoFb': PropertySchema(
       id: 0,
+      name: r'anunciadoFb',
+      type: IsarType.bool,
+    ),
+    r'anunciadoOlx': PropertySchema(
+      id: 1,
+      name: r'anunciadoOlx',
+      type: IsarType.bool,
+    ),
+    r'ativo': PropertySchema(
+      id: 2,
       name: r'ativo',
       type: IsarType.bool,
     ),
     r'bootstrapGeneration': PropertySchema(
-      id: 1,
+      id: 3,
       name: r'bootstrapGeneration',
       type: IsarType.long,
     ),
     r'categoria': PropertySchema(
-      id: 2,
+      id: 4,
       name: r'categoria',
       type: IsarType.string,
     ),
+    r'cor': PropertySchema(
+      id: 5,
+      name: r'cor',
+      type: IsarType.string,
+    ),
+    r'descricao': PropertySchema(
+      id: 6,
+      name: r'descricao',
+      type: IsarType.string,
+    ),
     r'empresaId': PropertySchema(
-      id: 3,
+      id: 7,
       name: r'empresaId',
       type: IsarType.string,
     ),
     r'fornecedor': PropertySchema(
-      id: 4,
+      id: 8,
       name: r'fornecedor',
       type: IsarType.string,
     ),
+    r'fotos': PropertySchema(
+      id: 9,
+      name: r'fotos',
+      type: IsarType.stringList,
+    ),
+    r'imagemUrl': PropertySchema(
+      id: 10,
+      name: r'imagemUrl',
+      type: IsarType.string,
+    ),
     r'nome': PropertySchema(
-      id: 5,
+      id: 11,
       name: r'nome',
       type: IsarType.string,
     ),
     r'pendingDelete': PropertySchema(
-      id: 6,
+      id: 12,
       name: r'pendingDelete',
       type: IsarType.bool,
     ),
     r'precoCusto': PropertySchema(
-      id: 7,
+      id: 13,
       name: r'precoCusto',
       type: IsarType.double,
     ),
     r'quantidadeEstoque': PropertySchema(
-      id: 8,
+      id: 14,
       name: r'quantidadeEstoque',
       type: IsarType.long,
     ),
     r'rowVersion': PropertySchema(
-      id: 9,
+      id: 15,
       name: r'rowVersion',
       type: IsarType.long,
     ),
     r'supabaseId': PropertySchema(
-      id: 10,
+      id: 16,
       name: r'supabaseId',
       type: IsarType.string,
     ),
     r'syncPending': PropertySchema(
-      id: 11,
+      id: 17,
       name: r'syncPending',
       type: IsarType.bool,
     ),
     r'syncRevision': PropertySchema(
-      id: 12,
+      id: 18,
       name: r'syncRevision',
       type: IsarType.long,
     ),
     r'valorVenda': PropertySchema(
-      id: 13,
+      id: 19,
       name: r'valorVenda',
       type: IsarType.double,
     )
@@ -150,12 +180,37 @@ int _produtoLocalEstimateSize(
   var bytesCount = offsets.last;
   bytesCount += 3 + object.categoria.length * 3;
   {
+    final value = object.cor;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.descricao;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
     final value = object.empresaId;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
     }
   }
   bytesCount += 3 + object.fornecedor.length * 3;
+  bytesCount += 3 + object.fotos.length * 3;
+  {
+    for (var i = 0; i < object.fotos.length; i++) {
+      final value = object.fotos[i];
+      bytesCount += value.length * 3;
+    }
+  }
+  {
+    final value = object.imagemUrl;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   bytesCount += 3 + object.nome.length * 3;
   {
     final value = object.supabaseId;
@@ -172,20 +227,26 @@ void _produtoLocalSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeBool(offsets[0], object.ativo);
-  writer.writeLong(offsets[1], object.bootstrapGeneration);
-  writer.writeString(offsets[2], object.categoria);
-  writer.writeString(offsets[3], object.empresaId);
-  writer.writeString(offsets[4], object.fornecedor);
-  writer.writeString(offsets[5], object.nome);
-  writer.writeBool(offsets[6], object.pendingDelete);
-  writer.writeDouble(offsets[7], object.precoCusto);
-  writer.writeLong(offsets[8], object.quantidadeEstoque);
-  writer.writeLong(offsets[9], object.rowVersion);
-  writer.writeString(offsets[10], object.supabaseId);
-  writer.writeBool(offsets[11], object.syncPending);
-  writer.writeLong(offsets[12], object.syncRevision);
-  writer.writeDouble(offsets[13], object.valorVenda);
+  writer.writeBool(offsets[0], object.anunciadoFb);
+  writer.writeBool(offsets[1], object.anunciadoOlx);
+  writer.writeBool(offsets[2], object.ativo);
+  writer.writeLong(offsets[3], object.bootstrapGeneration);
+  writer.writeString(offsets[4], object.categoria);
+  writer.writeString(offsets[5], object.cor);
+  writer.writeString(offsets[6], object.descricao);
+  writer.writeString(offsets[7], object.empresaId);
+  writer.writeString(offsets[8], object.fornecedor);
+  writer.writeStringList(offsets[9], object.fotos);
+  writer.writeString(offsets[10], object.imagemUrl);
+  writer.writeString(offsets[11], object.nome);
+  writer.writeBool(offsets[12], object.pendingDelete);
+  writer.writeDouble(offsets[13], object.precoCusto);
+  writer.writeLong(offsets[14], object.quantidadeEstoque);
+  writer.writeLong(offsets[15], object.rowVersion);
+  writer.writeString(offsets[16], object.supabaseId);
+  writer.writeBool(offsets[17], object.syncPending);
+  writer.writeLong(offsets[18], object.syncRevision);
+  writer.writeDouble(offsets[19], object.valorVenda);
 }
 
 ProdutoLocal _produtoLocalDeserialize(
@@ -195,21 +256,27 @@ ProdutoLocal _produtoLocalDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = ProdutoLocal();
-  object.ativo = reader.readBool(offsets[0]);
-  object.bootstrapGeneration = reader.readLong(offsets[1]);
-  object.categoria = reader.readString(offsets[2]);
-  object.empresaId = reader.readStringOrNull(offsets[3]);
-  object.fornecedor = reader.readString(offsets[4]);
+  object.anunciadoFb = reader.readBool(offsets[0]);
+  object.anunciadoOlx = reader.readBool(offsets[1]);
+  object.ativo = reader.readBool(offsets[2]);
+  object.bootstrapGeneration = reader.readLong(offsets[3]);
+  object.categoria = reader.readString(offsets[4]);
+  object.cor = reader.readStringOrNull(offsets[5]);
+  object.descricao = reader.readStringOrNull(offsets[6]);
+  object.empresaId = reader.readStringOrNull(offsets[7]);
+  object.fornecedor = reader.readString(offsets[8]);
+  object.fotos = reader.readStringList(offsets[9]) ?? [];
   object.id = id;
-  object.nome = reader.readString(offsets[5]);
-  object.pendingDelete = reader.readBool(offsets[6]);
-  object.precoCusto = reader.readDouble(offsets[7]);
-  object.quantidadeEstoque = reader.readLong(offsets[8]);
-  object.rowVersion = reader.readLong(offsets[9]);
-  object.supabaseId = reader.readStringOrNull(offsets[10]);
-  object.syncPending = reader.readBool(offsets[11]);
-  object.syncRevision = reader.readLong(offsets[12]);
-  object.valorVenda = reader.readDouble(offsets[13]);
+  object.imagemUrl = reader.readStringOrNull(offsets[10]);
+  object.nome = reader.readString(offsets[11]);
+  object.pendingDelete = reader.readBool(offsets[12]);
+  object.precoCusto = reader.readDouble(offsets[13]);
+  object.quantidadeEstoque = reader.readLong(offsets[14]);
+  object.rowVersion = reader.readLong(offsets[15]);
+  object.supabaseId = reader.readStringOrNull(offsets[16]);
+  object.syncPending = reader.readBool(offsets[17]);
+  object.syncRevision = reader.readLong(offsets[18]);
+  object.valorVenda = reader.readDouble(offsets[19]);
   return object;
 }
 
@@ -223,30 +290,42 @@ P _produtoLocalDeserializeProp<P>(
     case 0:
       return (reader.readBool(offset)) as P;
     case 1:
-      return (reader.readLong(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 2:
-      return (reader.readString(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 3:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 4:
       return (reader.readString(offset)) as P;
     case 5:
-      return (reader.readString(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 6:
-      return (reader.readBool(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 7:
-      return (reader.readDouble(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 8:
-      return (reader.readLong(offset)) as P;
+      return (reader.readString(offset)) as P;
     case 9:
-      return (reader.readLong(offset)) as P;
+      return (reader.readStringList(offset) ?? []) as P;
     case 10:
       return (reader.readStringOrNull(offset)) as P;
     case 11:
-      return (reader.readBool(offset)) as P;
+      return (reader.readString(offset)) as P;
     case 12:
-      return (reader.readLong(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 13:
+      return (reader.readDouble(offset)) as P;
+    case 14:
+      return (reader.readLong(offset)) as P;
+    case 15:
+      return (reader.readLong(offset)) as P;
+    case 16:
+      return (reader.readStringOrNull(offset)) as P;
+    case 17:
+      return (reader.readBool(offset)) as P;
+    case 18:
+      return (reader.readLong(offset)) as P;
+    case 19:
       return (reader.readDouble(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -581,6 +660,26 @@ extension ProdutoLocalQueryWhere
 
 extension ProdutoLocalQueryFilter
     on QueryBuilder<ProdutoLocal, ProdutoLocal, QFilterCondition> {
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      anunciadoFbEqualTo(bool value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'anunciadoFb',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      anunciadoOlxEqualTo(bool value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'anunciadoOlx',
+        value: value,
+      ));
+    });
+  }
+
   QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition> ativoEqualTo(
       bool value) {
     return QueryBuilder.apply(this, (query) {
@@ -778,6 +877,309 @@ extension ProdutoLocalQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.greaterThan(
         property: r'categoria',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition> corIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'cor',
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      corIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'cor',
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition> corEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'cor',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      corGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'cor',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition> corLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'cor',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition> corBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'cor',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition> corStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'cor',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition> corEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'cor',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition> corContains(
+      String value,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'cor',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition> corMatches(
+      String pattern,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'cor',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition> corIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'cor',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      corIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'cor',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      descricaoIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'descricao',
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      descricaoIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'descricao',
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      descricaoEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'descricao',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      descricaoGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'descricao',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      descricaoLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'descricao',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      descricaoBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'descricao',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      descricaoStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'descricao',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      descricaoEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'descricao',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      descricaoContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'descricao',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      descricaoMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'descricao',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      descricaoIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'descricao',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      descricaoIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'descricao',
         value: '',
       ));
     });
@@ -1073,6 +1475,231 @@ extension ProdutoLocalQueryFilter
     });
   }
 
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      fotosElementEqualTo(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'fotos',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      fotosElementGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'fotos',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      fotosElementLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'fotos',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      fotosElementBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'fotos',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      fotosElementStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'fotos',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      fotosElementEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'fotos',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      fotosElementContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'fotos',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      fotosElementMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'fotos',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      fotosElementIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'fotos',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      fotosElementIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'fotos',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      fotosLengthEqualTo(int length) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'fotos',
+        length,
+        true,
+        length,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      fotosIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'fotos',
+        0,
+        true,
+        0,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      fotosIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'fotos',
+        0,
+        false,
+        999999,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      fotosLengthLessThan(
+    int length, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'fotos',
+        0,
+        true,
+        length,
+        include,
+      );
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      fotosLengthGreaterThan(
+    int length, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'fotos',
+        length,
+        include,
+        999999,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      fotosLengthBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'fotos',
+        lower,
+        includeLower,
+        upper,
+        includeUpper,
+      );
+    });
+  }
+
   QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition> idEqualTo(
       Id value) {
     return QueryBuilder.apply(this, (query) {
@@ -1122,6 +1749,160 @@ extension ProdutoLocalQueryFilter
         includeLower: includeLower,
         upper: upper,
         includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      imagemUrlIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'imagemUrl',
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      imagemUrlIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'imagemUrl',
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      imagemUrlEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'imagemUrl',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      imagemUrlGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'imagemUrl',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      imagemUrlLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'imagemUrl',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      imagemUrlBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'imagemUrl',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      imagemUrlStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'imagemUrl',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      imagemUrlEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'imagemUrl',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      imagemUrlContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'imagemUrl',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      imagemUrlMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'imagemUrl',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      imagemUrlIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'imagemUrl',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      imagemUrlIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'imagemUrl',
+        value: '',
       ));
     });
   }
@@ -1743,6 +2524,32 @@ extension ProdutoLocalQueryLinks
 
 extension ProdutoLocalQuerySortBy
     on QueryBuilder<ProdutoLocal, ProdutoLocal, QSortBy> {
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> sortByAnunciadoFb() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'anunciadoFb', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy>
+      sortByAnunciadoFbDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'anunciadoFb', Sort.desc);
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> sortByAnunciadoOlx() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'anunciadoOlx', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy>
+      sortByAnunciadoOlxDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'anunciadoOlx', Sort.desc);
+    });
+  }
+
   QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> sortByAtivo() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'ativo', Sort.asc);
@@ -1781,6 +2588,30 @@ extension ProdutoLocalQuerySortBy
     });
   }
 
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> sortByCor() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'cor', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> sortByCorDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'cor', Sort.desc);
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> sortByDescricao() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'descricao', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> sortByDescricaoDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'descricao', Sort.desc);
+    });
+  }
+
   QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> sortByEmpresaId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'empresaId', Sort.asc);
@@ -1803,6 +2634,18 @@ extension ProdutoLocalQuerySortBy
       sortByFornecedorDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'fornecedor', Sort.desc);
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> sortByImagemUrl() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'imagemUrl', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> sortByImagemUrlDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'imagemUrl', Sort.desc);
     });
   }
 
@@ -1926,6 +2769,32 @@ extension ProdutoLocalQuerySortBy
 
 extension ProdutoLocalQuerySortThenBy
     on QueryBuilder<ProdutoLocal, ProdutoLocal, QSortThenBy> {
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> thenByAnunciadoFb() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'anunciadoFb', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy>
+      thenByAnunciadoFbDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'anunciadoFb', Sort.desc);
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> thenByAnunciadoOlx() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'anunciadoOlx', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy>
+      thenByAnunciadoOlxDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'anunciadoOlx', Sort.desc);
+    });
+  }
+
   QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> thenByAtivo() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'ativo', Sort.asc);
@@ -1964,6 +2833,30 @@ extension ProdutoLocalQuerySortThenBy
     });
   }
 
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> thenByCor() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'cor', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> thenByCorDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'cor', Sort.desc);
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> thenByDescricao() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'descricao', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> thenByDescricaoDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'descricao', Sort.desc);
+    });
+  }
+
   QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> thenByEmpresaId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'empresaId', Sort.asc);
@@ -1998,6 +2891,18 @@ extension ProdutoLocalQuerySortThenBy
   QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> thenByIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'id', Sort.desc);
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> thenByImagemUrl() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'imagemUrl', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> thenByImagemUrlDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'imagemUrl', Sort.desc);
     });
   }
 
@@ -2121,6 +3026,18 @@ extension ProdutoLocalQuerySortThenBy
 
 extension ProdutoLocalQueryWhereDistinct
     on QueryBuilder<ProdutoLocal, ProdutoLocal, QDistinct> {
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QDistinct> distinctByAnunciadoFb() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'anunciadoFb');
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QDistinct> distinctByAnunciadoOlx() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'anunciadoOlx');
+    });
+  }
+
   QueryBuilder<ProdutoLocal, ProdutoLocal, QDistinct> distinctByAtivo() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'ativo');
@@ -2141,6 +3058,20 @@ extension ProdutoLocalQueryWhereDistinct
     });
   }
 
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QDistinct> distinctByCor(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'cor', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QDistinct> distinctByDescricao(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'descricao', caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<ProdutoLocal, ProdutoLocal, QDistinct> distinctByEmpresaId(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
@@ -2152,6 +3083,19 @@ extension ProdutoLocalQueryWhereDistinct
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'fornecedor', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QDistinct> distinctByFotos() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'fotos');
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QDistinct> distinctByImagemUrl(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'imagemUrl', caseSensitive: caseSensitive);
     });
   }
 
@@ -2222,6 +3166,18 @@ extension ProdutoLocalQueryProperty
     });
   }
 
+  QueryBuilder<ProdutoLocal, bool, QQueryOperations> anunciadoFbProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'anunciadoFb');
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, bool, QQueryOperations> anunciadoOlxProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'anunciadoOlx');
+    });
+  }
+
   QueryBuilder<ProdutoLocal, bool, QQueryOperations> ativoProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'ativo');
@@ -2241,6 +3197,18 @@ extension ProdutoLocalQueryProperty
     });
   }
 
+  QueryBuilder<ProdutoLocal, String?, QQueryOperations> corProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'cor');
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, String?, QQueryOperations> descricaoProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'descricao');
+    });
+  }
+
   QueryBuilder<ProdutoLocal, String?, QQueryOperations> empresaIdProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'empresaId');
@@ -2250,6 +3218,18 @@ extension ProdutoLocalQueryProperty
   QueryBuilder<ProdutoLocal, String, QQueryOperations> fornecedorProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'fornecedor');
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, List<String>, QQueryOperations> fotosProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'fotos');
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, String?, QQueryOperations> imagemUrlProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'imagemUrl');
     });
   }
 

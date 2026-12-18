@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -247,6 +248,53 @@ void main() {
     expect(updated.precoCusto, 30.0); // (10 * 20 + 10 * 40) / 20 = 30.0
     expect(updated.valorVenda, 60.0);
     expect(updated.fornecedor, 'Fornecedor B');
+  });
+
+  test('preserva e enfileira atributos de mídia, cor e anúncios', () async {
+    const product = ProdutoModel(
+      nome: 'Bolsa Teste',
+      categoria: 'Bolsas',
+      fornecedor: 'Fornecedor A',
+      cor: 'Preto',
+      precoCusto: 80.0,
+      valorVenda: 150.0,
+      quantidadeEstoque: 5,
+      imagemUrl: 'https://example.com/capa.webp',
+      fotos: [
+        'https://example.com/capa.webp',
+        'https://example.com/detalhe.webp',
+      ],
+      descricao: 'Bolsa estruturada com alça removível',
+      anunciadoFb: true,
+      anunciadoOlx: true,
+    );
+
+    await provider.addProduct(product);
+
+    final stored = provider.products.single;
+    expect(stored.cor, 'Preto');
+    expect(stored.imagemUrl, 'https://example.com/capa.webp');
+    expect(
+      stored.fotos,
+      ['https://example.com/capa.webp', 'https://example.com/detalhe.webp'],
+    );
+    expect(stored.descricao, 'Bolsa estruturada com alça removível');
+    expect(stored.anunciadoFb, isTrue);
+    expect(stored.anunciadoOlx, isTrue);
+
+    final mutations = await isar.syncMutationLocals.where().findAll();
+    expect(mutations, hasLength(1));
+    final payload =
+        jsonDecode(mutations.single.payloadJson) as Map<String, dynamic>;
+    expect(payload['cor'], 'Preto');
+    expect(payload['imagem_url'], 'https://example.com/capa.webp');
+    expect(
+      payload['fotos'],
+      ['https://example.com/capa.webp', 'https://example.com/detalhe.webp'],
+    );
+    expect(payload['descricao'], 'Bolsa estruturada com alça removível');
+    expect(payload['anunciado_fb'], isTrue);
+    expect(payload['anunciado_olx'], isTrue);
   });
 }
 

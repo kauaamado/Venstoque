@@ -20,10 +20,16 @@ class ProdutoLocal {
   String nome = '';
   String categoria = '';
   String fornecedor = '';
+  String? cor;
   double precoCusto = 0;
   double valorVenda = 0;
   int quantidadeEstoque = 0;
   bool ativo = true;
+  String? imagemUrl;
+  List<String> fotos = [];
+  String? descricao;
+  bool anunciadoFb = false;
+  bool anunciadoOlx = false;
   bool syncPending = false;
   bool pendingDelete = false;
   int syncRevision = 0;

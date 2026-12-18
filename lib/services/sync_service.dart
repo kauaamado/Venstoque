@@ -588,10 +588,16 @@ class SyncService implements SyncGateway {
           'nome': produto.nome,
           'categoria': produto.categoria,
           'fornecedor': produto.fornecedor,
+          'cor': produto.cor,
           'preco_custo': produto.precoCusto,
           'valor_venda': produto.valorVenda,
           'quantidade_estoque': produto.quantidadeEstoque,
           'ativo': produto.ativo,
+          'imagem_url': produto.imagemUrl,
+          'fotos': List<String>.from(produto.fotos),
+          'descricao': produto.descricao,
+          'anunciado_fb': produto.anunciadoFb,
+          'anunciado_olx': produto.anunciadoOlx,
         });
 
         final keptLocally = await _markSynced<ProdutoLocal>(
@@ -980,10 +986,16 @@ class SyncService implements SyncGateway {
             'nome': produto.nome,
             'categoria': produto.categoria,
             'fornecedor': produto.fornecedor,
+            'cor': produto.cor,
             'preco_custo': produto.precoCusto,
             'valor_venda': produto.valorVenda,
             'quantidade_estoque': produto.quantidadeEstoque,
             'ativo': produto.ativo,
+            'imagem_url': produto.imagemUrl,
+            'fotos': List<String>.from(produto.fotos),
+            'descricao': produto.descricao,
+            'anunciado_fb': produto.anunciadoFb,
+            'anunciado_olx': produto.anunciadoOlx,
           },
         );
         await _isar.writeTxn(() async {
@@ -1124,6 +1136,10 @@ class SyncService implements SyncGateway {
           _logDeferred('produto', current.id, 'alteração local pendente');
           continue;
         }
+        final rawFotos = row['fotos'];
+        final fotosList = rawFotos is List
+            ? rawFotos.map((item) => item.toString()).toList()
+            : <String>[];
         final produto = current ?? ProdutoLocal();
         produto
           ..supabaseId = remoteId
@@ -1132,10 +1148,16 @@ class SyncService implements SyncGateway {
           ..nome = _asString(row['nome'])
           ..categoria = _asString(row['categoria'])
           ..fornecedor = _asString(row['fornecedor'])
+          ..cor = _asNullableString(row['cor'])
           ..precoCusto = _asDouble(row['preco_custo'])
           ..valorVenda = _asDouble(row['valor_venda'])
           ..quantidadeEstoque = _asInt(row['quantidade_estoque'])
           ..ativo = _asBool(row['ativo'], fallback: true)
+          ..imagemUrl = _asNullableString(row['imagem_url'])
+          ..fotos = fotosList
+          ..descricao = _asNullableString(row['descricao'])
+          ..anunciadoFb = _asBool(row['anunciado_fb'], fallback: false)
+          ..anunciadoOlx = _asBool(row['anunciado_olx'], fallback: false)
           ..syncPending = false
           ..pendingDelete = false;
         toSave.add(produto);
@@ -1756,6 +1778,11 @@ class SyncService implements SyncGateway {
   }
 
   String _asString(dynamic value) => value?.toString() ?? '';
+
+  String? _asNullableString(dynamic value) {
+    final text = value?.toString().trim();
+    return (text == null || text.isEmpty) ? null : text;
+  }
 
   double _asDouble(dynamic value) =>
       value is num ? value.toDouble() : double.tryParse('$value') ?? 0;

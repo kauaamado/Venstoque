@@ -141,10 +141,16 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
       nome: _nameController.text,
       categoria: _selectedCategory ?? '',
       fornecedor: _selectedSupplier ?? '',
+      cor: current?.cor,
       precoCusto: costPrice,
       valorVenda: salePrice,
       quantidadeEstoque: current?.quantidadeEstoque ?? 0,
       ativo: current?.ativo ?? true,
+      imagemUrl: current?.imagemUrl,
+      fotos: current?.fotos ?? const [],
+      descricao: current?.descricao,
+      anunciadoFb: current?.anunciadoFb ?? false,
+      anunciadoOlx: current?.anunciadoOlx ?? false,
     );
 
     try {
