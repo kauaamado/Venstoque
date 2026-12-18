@@ -85,6 +85,51 @@ void main() {
     );
   });
 
+  test('vincula venda órfã 2017 sem identidade ao Consumidor Final', () {
+    final source = legacySourceFixture();
+    (source['sales'] as List<dynamic>).add({
+      'q': 2017,
+      'u': 2026,
+      'v': 1766000000000,
+      'w': 100.0,
+      'x': 100.0,
+      'y': 'Item teste 2017',
+      'z': 1766000000000,
+      'A': 0,
+      'B': '',
+      'C': '',
+      'D': 0.0,
+      'E': '',
+    });
+
+    final plan = buildLegacyMigrationPlan(source);
+    final sale2017 = plan.vendas.singleWhere((v) => v.legacyId == 2017);
+    expect(sale2017.clienteLegacyId, 0);
+  });
+
+  test('rejeita venda órfã sem identidade fora da lista permitida', () {
+    final source = legacySourceFixture();
+    (source['sales'] as List<dynamic>).add({
+      'q': 99999,
+      'u': 2026,
+      'v': 1766000000000,
+      'w': 50.0,
+      'x': 50.0,
+      'y': 'Item órfão desconhecido',
+      'z': 1766000000000,
+      'A': 0,
+      'B': '',
+      'C': '',
+      'D': 0.0,
+      'E': '',
+    });
+
+    expect(
+      () => buildLegacyMigrationPlan(source),
+      throwsA(isA<LegacyMigrationException>()),
+    );
+  });
+
   test('dry-run não grava registros', () async {
     final gateway = _FakeGateway();
     final report = await LegacyMigrationRunner(gateway).run(

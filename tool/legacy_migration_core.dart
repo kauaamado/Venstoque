@@ -2,6 +2,7 @@ const int legacyMigrationBatchSize = 500;
 const String legacyMigrationProductCategory = 'Histórico legado';
 const String legacyMigrationProductSupplier = '__migracao_legado_v1__';
 const String legacyMigrationConsumerName = 'Consumidor Final';
+const Set<int> _consumerFinalSaleIds = {180, 464, 793, 1726, 2017};
 
 /// Erro que impede a migração antes de uma escrita inconsistente.
 class LegacyMigrationException implements Exception {
@@ -246,10 +247,7 @@ LegacyMigrationPlan buildLegacyMigrationPlan(Map<String, dynamic> source) {
     }
 
     if (sale.clienteLegacyId == 0 &&
-        (sale.legacyId == 180 ||
-            sale.legacyId == 464 ||
-            sale.legacyId == 793 ||
-            sale.legacyId == 1726)) {
+        _consumerFinalSaleIds.contains(sale.legacyId)) {
       consumerFinalSales.add(sale);
       continue;
     }
