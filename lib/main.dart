@@ -321,7 +321,9 @@ class _MainNavigationState extends State<MainNavigation> {
             setState(() => _selectedIndex = index),
         destinations: const [
           NavigationDestination(
-              icon: Icon(Icons.dashboard), label: 'Dashboard'),
+            icon: Icon(Icons.dashboard),
+            label: 'Dash',
+          ),
           NavigationDestination(icon: Icon(Icons.inventory), label: 'Estoque'),
           NavigationDestination(
               icon: Icon(Icons.add_shopping_cart, color: AppColors.primary),
