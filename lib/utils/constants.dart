@@ -12,11 +12,16 @@ class AppColors {
 }
 
 class AppTables {
+  static const String empresas = 'empresas';
   static const String clientes = 'clientes';
   static const String produtos = 'produtos';
   static const String vendas = 'vendas';
   static const String itensVenda = 'itens_venda';
   static const String parcelas = 'parcelas';
   static const String estoque = 'estoque';
+  static const String movimentacoesEstoque = 'movimentacoes_estoque';
+  static const String empresaSlugHistorico = 'empresa_slug_historico';
+  static const String empresaParametrosVersoes = 'empresa_parametros_versoes';
+  static const String auditLogs = 'audit_logs';
   static const String historico = 'historico';
 }
