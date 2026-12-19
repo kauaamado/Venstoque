@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/sale_provider.dart';
@@ -11,6 +10,34 @@ import '../../widgets/sync_status_button.dart';
 import 'remote_history_screen.dart';
 import 'sale_exchange_screen.dart';
 
+class _MonthBucket {
+  const _MonthBucket({
+    required this.monthKey,
+    required this.monthTitle,
+    required this.totals,
+    required this.events,
+  });
+
+  final DateTime monthKey;
+  final String monthTitle;
+  final Map<String, double> totals;
+  final List<Map<String, dynamic>> events;
+}
+
+sealed class _HistoryRow {
+  const _HistoryRow();
+}
+
+class _MonthHeaderRow extends _HistoryRow {
+  const _MonthHeaderRow(this.bucket);
+  final _MonthBucket bucket;
+}
+
+class _SaleEventRow extends _HistoryRow {
+  const _SaleEventRow(this.event);
+  final Map<String, dynamic> event;
+}
+
 class SalesHistoryScreen extends StatefulWidget {
   const SalesHistoryScreen({super.key});
 
@@ -19,6 +46,11 @@ class SalesHistoryScreen extends StatefulWidget {
 }
 
 class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
+  final Set<DateTime> _expandedMonths = <DateTime>{};
+
+  List<Map<String, dynamic>>? _cachedHistory;
+  List<_MonthBucket> _cachedBuckets = const [];
+
   @override
   void initState() {
     super.initState();
@@ -35,15 +67,63 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
     showSyncFeedback(context, report);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final provider = context.watch<SaleProvider>();
+  List<_MonthBucket> _getBuckets(List<Map<String, dynamic>> history) {
+    if (identical(_cachedHistory, history)) {
+      return _cachedBuckets;
+    }
+
     final groupedData = <DateTime, List<Map<String, dynamic>>>{};
     final monthTotals = <DateTime, Map<String, double>>{};
-    _groupHistory(provider.salesHistory, groupedData, monthTotals);
+    _groupHistory(history, groupedData, monthTotals);
 
     final sortedMonths = groupedData.keys.toList()
       ..sort((first, second) => second.compareTo(first));
+
+    final buckets = sortedMonths.map((monthKey) {
+      final events = groupedData[monthKey]!
+        ..sort(
+          (first, second) =>
+              (second['data'] as DateTime).compareTo(first['data'] as DateTime),
+        );
+      return _MonthBucket(
+        monthKey: monthKey,
+        monthTitle: AppFormatters.formatMonthYear(monthKey).toUpperCase(),
+        totals: monthTotals[monthKey]!,
+        events: events,
+      );
+    }).toList(growable: false);
+
+    _cachedHistory = history;
+    _cachedBuckets = buckets;
+    return buckets;
+  }
+
+  List<_HistoryRow> _buildVisibleRows(List<_MonthBucket> buckets) {
+    final rows = <_HistoryRow>[];
+    for (final bucket in buckets) {
+      rows.add(_MonthHeaderRow(bucket));
+      if (_expandedMonths.contains(bucket.monthKey)) {
+        for (final event in bucket.events) {
+          rows.add(_SaleEventRow(event));
+        }
+      }
+    }
+    return rows;
+  }
+
+  void _toggleMonth(DateTime monthKey) {
+    setState(() {
+      if (!_expandedMonths.remove(monthKey)) {
+        _expandedMonths.add(monthKey);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<SaleProvider>();
+    final buckets = _getBuckets(provider.salesHistory);
+    final rows = _buildVisibleRows(buckets);
 
     return Scaffold(
       appBar: AppBar(
@@ -78,7 +158,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
                   ),
                 ],
               )
-            : sortedMonths.isEmpty
+            : buckets.isEmpty
                 ? ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: const [
@@ -93,64 +173,101 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
                       ),
                     ],
                   )
-                : ListView.builder(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    itemCount: sortedMonths.length,
-                    itemBuilder: (context, index) {
-                      final monthKey = sortedMonths[index];
-                      final monthName = DateFormat(
-                        'MMMM / yyyy',
-                        'pt_BR',
-                      ).format(monthKey);
-                      final events = groupedData[monthKey]!
-                        ..sort(
-                          (first, second) => (second['data'] as DateTime)
-                              .compareTo(first['data'] as DateTime),
-                        );
-                      final totals = monthTotals[monthKey]!;
+                : Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 800),
+                      child: ListView.builder(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.only(bottom: 24),
+                        itemCount: rows.length,
+                        itemBuilder: (context, index) {
+                          final row = rows[index];
+                          return switch (row) {
+                            _MonthHeaderRow(:final bucket) =>
+                              _buildMonthHeader(bucket),
+                            _SaleEventRow(:final event) =>
+                              RepaintBoundary(child: _buildEventTile(event)),
+                          };
+                        },
+                      ),
+                    ),
+                  ),
+      ),
+    );
+  }
 
-                      return ExpansionTile(
-                        initiallyExpanded: index == 0,
-                        title: Text(
-                          monthName.toUpperCase(),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
+  Widget _buildMonthHeader(_MonthBucket bucket) {
+    final isExpanded = _expandedMonths.contains(bucket.monthKey);
+    final totals = bucket.totals;
+
+    return RepaintBoundary(
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          border: Border(
+            bottom: BorderSide(color: Colors.grey.shade800),
+          ),
+        ),
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    bucket.monthTitle,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 2,
+                    children: [
+                      _monthlyMetric(
+                        'Total',
+                        totals['venda'] ?? 0,
+                        Colors.white70,
+                      ),
+                      _monthlyMetric(
+                        'Lucro',
+                        totals['lucro'] ?? 0,
+                        Colors.greenAccent,
+                      ),
+                      _monthlyMetric(
+                        'Pendente',
+                        totals['pendente'] ?? 0,
+                        Colors.orangeAccent,
+                      ),
+                      if ((totals['legado'] ?? 0) > 0)
+                        const Text(
+                          'Lucro não inclui vendas do sistema antigo',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.white54,
                           ),
                         ),
-                        subtitle: Wrap(
-                          spacing: 12,
-                          runSpacing: 2,
-                          children: [
-                            _monthlyMetric(
-                              'Total',
-                              totals['venda'] ?? 0,
-                              Colors.white70,
-                            ),
-                            _monthlyMetric(
-                              'Lucro',
-                              totals['lucro'] ?? 0,
-                              Colors.greenAccent,
-                            ),
-                            _monthlyMetric(
-                              'Pendente',
-                              totals['pendente'] ?? 0,
-                              Colors.orangeAccent,
-                            ),
-                            if ((totals['legado'] ?? 0) > 0)
-                              const Text(
-                                'Lucro não inclui vendas do sistema antigo',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.white54,
-                                ),
-                              ),
-                          ],
-                        ),
-                        children: events.map(_buildEventTile).toList(),
-                      );
-                    },
+                    ],
                   ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: isExpanded ? 'Recolher mês' : 'Expandir mês',
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              onPressed: () => _toggleMonth(bucket.monthKey),
+              icon: Icon(
+                isExpanded ? Icons.expand_less : Icons.expand_more,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

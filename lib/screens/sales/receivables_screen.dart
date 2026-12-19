@@ -2,16 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/sale_provider.dart';
-import '../../providers/store_name_provider.dart';
 import '../../providers/sync_controller.dart';
-import '../../utils/collection_message.dart';
 import '../../utils/constants.dart';
 import '../../utils/formatters.dart';
-import '../../utils/money_cents.dart';
-import '../../utils/pricing_rules.dart';
 import '../../utils/sync_feedback.dart';
 import '../../widgets/custom_search_bar.dart';
 import '../../widgets/sync_status_button.dart';
+import 'receivable_detail_screen.dart';
+
+class _ReceivableRow {
+  const _ReceivableRow({
+    required this.raw,
+    required this.customerName,
+    required this.description,
+    required this.dueDate,
+    required this.value,
+  });
+
+  final Map<String, dynamic> raw;
+  final String customerName;
+  final String description;
+  final DateTime dueDate;
+  final double value;
+}
 
 class ReceivablesScreen extends StatefulWidget {
   const ReceivablesScreen({super.key});
@@ -23,6 +36,11 @@ class ReceivablesScreen extends StatefulWidget {
 class _ReceivablesScreenState extends State<ReceivablesScreen> {
   String? _selectedFilter;
   String _searchQuery = '';
+
+  List<Map<String, dynamic>>? _cachedSource;
+  String _cachedQuery = '';
+  String? _cachedFilter;
+  List<_ReceivableRow> _cachedRows = const [];
 
   static const _filterOptions = [
     'Valor Pendente (Crescente)',
@@ -47,14 +65,56 @@ class _ReceivablesScreenState extends State<ReceivablesScreen> {
     showSyncFeedback(context, report);
   }
 
+  List<_ReceivableRow> _computeRows(List<Map<String, dynamic>> source) {
+    if (identical(_cachedSource, source) &&
+        _cachedQuery == _searchQuery &&
+        _cachedFilter == _selectedFilter) {
+      return _cachedRows;
+    }
+
+    final normalizedQuery = _searchQuery.trim().toLowerCase();
+    final rows = <_ReceivableRow>[];
+    for (final item in source) {
+      final customerName = _customerName(item);
+      if (normalizedQuery.isNotEmpty &&
+          !customerName.toLowerCase().contains(normalizedQuery)) {
+        continue;
+      }
+      rows.add(
+        _ReceivableRow(
+          raw: item,
+          customerName: customerName,
+          description: _productNames(item),
+          dueDate: DateTime.parse(item['data_vencimento'].toString()),
+          value: (item['valor'] as num?)?.toDouble() ?? 0,
+        ),
+      );
+    }
+
+    switch (_selectedFilter) {
+      case 'Valor Pendente (Crescente)':
+        rows.sort((a, b) => a.value.compareTo(b.value));
+      case 'Valor Pendente (Decrescente)':
+        rows.sort((a, b) => b.value.compareTo(a.value));
+      case 'Data de Vencimento (Mais Distante)':
+        rows.sort((a, b) => b.dueDate.compareTo(a.dueDate));
+      default:
+        rows.sort((a, b) => a.dueDate.compareTo(b.dueDate));
+    }
+
+    _cachedSource = source;
+    _cachedQuery = _searchQuery;
+    _cachedFilter = _selectedFilter;
+    _cachedRows = rows;
+    return rows;
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<SaleProvider>();
-    final receivables = provider.receivables.where((item) {
-      final customer = _customerMap(item)['nome']?.toString() ?? '';
-      return customer.toLowerCase().contains(_searchQuery.toLowerCase());
-    }).toList();
-    _sortReceivables(receivables);
+    final rows = _computeRows(provider.receivables);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
 
     return Scaffold(
       appBar: AppBar(
@@ -65,98 +125,108 @@ class _ReceivablesScreenState extends State<ReceivablesScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: _refreshSales,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CustomSearchBar(
-                    hintText: 'Buscar conta pelo nome do cliente...',
-                    onChanged: (value) {
-                      setState(() => _searchQuery = value);
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Filtrar Contas',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<String>(
-                    initialValue: _filterOptions.contains(_selectedFilter)
-                        ? _selectedFilter
-                        : null,
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 800),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CustomSearchBar(
+                        hintText: 'Buscar conta pelo nome do cliente...',
+                        debounceDuration: const Duration(milliseconds: 220),
+                        onChanged: (value) {
+                          setState(() => _searchQuery = value);
+                        },
                       ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        vertical: 12,
-                        horizontal: 16,
-                      ),
-                    ),
-                    items: _filterOptions
-                        .map(
-                          (filter) => DropdownMenuItem(
-                            value: filter,
-                            child: Text(filter),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (value) {
-                      setState(() => _selectedFilter = value);
-                    },
-                    isExpanded: true,
-                    hint: const Text('Ordenar por'),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: provider.isLoading && provider.receivables.isEmpty
-                  ? ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      children: const [
-                        SizedBox(
-                          height: 300,
-                          child: Center(child: CircularProgressIndicator()),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Filtrar Contas',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
                         ),
-                      ],
-                    )
-                  : receivables.isEmpty
+                      ),
+                      const SizedBox(height: 8),
+                      DropdownButtonFormField<String>(
+                        initialValue: _filterOptions.contains(_selectedFilter)
+                            ? _selectedFilter
+                            : null,
+                        decoration: InputDecoration(
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 12,
+                            horizontal: 16,
+                          ),
+                        ),
+                        items: _filterOptions
+                            .map(
+                              (filter) => DropdownMenuItem(
+                                value: filter,
+                                child: Text(filter),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) {
+                          setState(() => _selectedFilter = value);
+                        },
+                        isExpanded: true,
+                        hint: const Text('Ordenar por'),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: provider.isLoading && provider.receivables.isEmpty
                       ? ListView(
                           physics: const AlwaysScrollableScrollPhysics(),
                           children: const [
                             SizedBox(
-                              height: 260,
-                              child: Center(
-                                child: Text(
-                                  'Nenhuma conta a receber.',
-                                  style: TextStyle(
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              ),
+                              height: 300,
+                              child: Center(child: CircularProgressIndicator()),
                             ),
                           ],
                         )
-                      : ListView.separated(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          itemCount: receivables.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 8),
-                          itemBuilder: (context, index) {
-                            return _buildReceivableCard(
-                              context,
-                              receivables[index],
-                            );
-                          },
-                        ),
+                      : rows.isEmpty
+                          ? ListView(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              children: const [
+                                SizedBox(
+                                  height: 260,
+                                  child: Center(
+                                    child: Text(
+                                      'Nenhuma conta a receber.',
+                                      style: TextStyle(
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            )
+                          : ListView.separated(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                              itemCount: rows.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 8),
+                              itemBuilder: (context, index) {
+                                return _buildReceivableCard(
+                                  context,
+                                  rows[index],
+                                  today,
+                                );
+                              },
+                            ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -164,321 +234,95 @@ class _ReceivablesScreenState extends State<ReceivablesScreen> {
 
   Widget _buildReceivableCard(
     BuildContext context,
-    Map<String, dynamic> item,
+    _ReceivableRow row,
+    DateTime today,
   ) {
-    final customer = _customerMap(item);
-    final customerName = customer['nome']?.toString().isNotEmpty == true
-        ? customer['nome'].toString()
-        : 'Cliente não informado';
-    final productNames = _productNames(item);
-    final dueDate = DateTime.parse(item['data_vencimento'].toString());
-    final valueCents =
-        MoneyCents.fromDouble((item['valor'] as num?)?.toDouble() ?? 0);
-    final value = valueCents.toDouble();
-    final penaltyCents = InstallmentPenaltyCalculator.calculateLatePenalty(
-      principal: valueCents,
-      dueDate: dueDate,
-      referenceDate: DateTime.now(),
+    final dueDay = DateTime(
+      row.dueDate.year,
+      row.dueDate.month,
+      row.dueDate.day,
     );
+    final isOverdue = dueDay.isBefore(today);
 
-    return Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey.shade700),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        title: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: Text(
-                customerName,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-            Text(
-              'P: ${item['numero_parcela'] ?? 1}',
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.grey.shade400,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                productNames,
-                style: TextStyle(color: Colors.grey.shade300, fontSize: 13),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Vence em: ${AppFormatters.formatDate(dueDate)}',
-                style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
-              ),
-              if (penaltyCents.cents > 0)
-                Text(
-                  'Multa máx. CDC (2%): ${AppFormatters.formatCurrency(penaltyCents.toDouble())}',
-                  style:
-                      const TextStyle(color: AppColors.warning, fontSize: 12),
-                ),
-            ],
+    return RepaintBoundary(
+      child: Material(
+        color: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(
+            color: isOverdue
+                ? AppColors.warning.withValues(alpha: 0.45)
+                : Colors.grey.shade800,
           ),
         ),
-        trailing: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(
-              AppFormatters.formatCurrency(value),
-              style: const TextStyle(
-                color: Colors.greenAccent,
-                fontWeight: FontWeight.bold,
-                fontSize: 15,
+        child: ListTile(
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ReceivableDetailScreen(installment: row.raw),
               ),
+            );
+          },
+          title: Text(
+            row.customerName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
             ),
-            const SizedBox(height: 4),
-            Row(
-              mainAxisSize: MainAxisSize.min,
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                InkWell(
-                  onTap: () => _chargeInstallment(item),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: Colors.teal,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: const Text(
-                      'COBRAR',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
+                Text(
+                  row.description,
+                  style: TextStyle(color: Colors.grey.shade300, fontSize: 13),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(width: 6),
-                InkWell(
-                  onTap: () => _showPaymentDialog(item),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: Colors.green,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: const Text(
-                      'QUITAR',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                const SizedBox(height: 2),
+                Text(
+                  'Vence em: ${AppFormatters.formatDate(row.dueDate)}',
+                  style: TextStyle(
+                    color: isOverdue ? AppColors.warning : Colors.grey.shade500,
+                    fontSize: 12,
+                    fontWeight: isOverdue ? FontWeight.w600 : FontWeight.normal,
                   ),
                 ),
               ],
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _chargeInstallment(Map<String, dynamic> item) async {
-    final customer = _customerMap(item);
-    final storeNames = context.read<StoreNameProvider>();
-    try {
-      final storeName = await storeNames.load();
-      final message = buildCollectionMessage(
-        customerName: customer['nome']?.toString() ?? '',
-        installmentNumber: (item['numero_parcela'] as num?)?.toInt() ?? 1,
-        value: (item['valor'] as num?)?.toDouble() ?? 0,
-        dueDate: DateTime.parse(item['data_vencimento'].toString()),
-        storeName: storeName,
-      );
-      await WhatsAppHelper.sendMessage(
-        customer['celular']?.toString() ?? '',
-        message,
-      );
-    } on WhatsAppException catch (error) {
-      _showError(error.message);
-    } catch (error) {
-      debugPrint('Erro inesperado ao cobrar parcela: $error');
-      _showError('Não foi possível abrir o WhatsApp.');
-    }
-  }
-
-  void _showError(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: AppColors.error),
-    );
-  }
-
-  void _showPaymentDialog(Map<String, dynamic> item) {
-    final saleId = item['venda_id'].toString();
-    final installmentId = item['local_id'].toString();
-    final value = (item['valor'] as num?)?.toDouble() ?? 0;
-    final provider = context.read<SaleProvider>();
-    final totalPending = provider.receivables
-        .where((installment) => installment['venda_id'].toString() == saleId)
-        .fold<double>(
-          0,
-          (sum, installment) =>
-              sum + ((installment['valor'] as num?)?.toDouble() ?? 0),
-        );
-
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Opções de Pagamento'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Cliente: ${_customerMap(item)['nome'] ?? '-'}'),
-            Text(
-              'Produto: ${_productNames(item)}',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Valor desta parcela: ${AppFormatters.formatCurrency(value)}',
-            ),
-            if (totalPending > value)
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               Text(
-                'Total pendente: ${AppFormatters.formatCurrency(totalPending)}',
-                style: const TextStyle(color: Colors.orange),
+                AppFormatters.formatCurrency(row.value),
+                style: const TextStyle(
+                  color: Colors.greenAccent,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
               ),
-          ],
+              const SizedBox(width: 4),
+              const Icon(Icons.chevron_right, color: Colors.grey),
+            ],
+          ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext);
-              _showPartialPaymentDialog(installmentId, value);
-            },
-            child: const Text('Pagamento parcial'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext);
-              _settleInstallment(installmentId);
-            },
-            child: const Text('Quitar parcela'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(dialogContext);
-              _settleSale(saleId);
-            },
-            child: const Text('Quitar compra'),
-          ),
-        ],
       ),
     );
   }
 
-  void _showPartialPaymentDialog(String installmentId, double totalValue) {
-    final controller = TextEditingController();
-    final totalCents = MoneyCents.fromDouble(totalValue);
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Pagamento Parcial'),
-        content: TextField(
-          controller: controller,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(labelText: 'Valor recebido'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final paidCents = MoneyCents.tryParseReais(controller.text);
-              if (paidCents == null || paidCents.cents <= 0) return;
-              Navigator.pop(dialogContext);
-              if (paidCents.cents >= totalCents.cents) {
-                _settleInstallment(installmentId);
-              } else {
-                _payPartial(installmentId, (totalCents - paidCents).toDouble());
-              }
-            },
-            child: const Text('Confirmar'),
-          ),
-        ],
-      ),
-    ).whenComplete(controller.dispose);
-  }
-
-  Future<void> _payPartial(String installmentId, double remaining) async {
-    await _runPayment(
-      () => context
-          .read<SaleProvider>()
-          .payPartialParcel(installmentId, remaining),
-      'Pagamento parcial registrado.',
-    );
-  }
-
-  Future<void> _settleInstallment(String installmentId) async {
-    await _runPayment(
-      () => context.read<SaleProvider>().markParcelAsPaid(installmentId),
-      'Parcela quitada com sucesso.',
-    );
-  }
-
-  Future<void> _settleSale(String saleId) async {
-    await _runPayment(
-      () => context.read<SaleProvider>().markAllParcelsAsPaid(saleId),
-      'Compra quitada com sucesso.',
-    );
-  }
-
-  Future<void> _runPayment(
-    Future<void> Function() operation,
-    String successMessage,
-  ) async {
-    try {
-      await operation();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(successMessage),
-          backgroundColor: Colors.green,
-        ),
-      );
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Erro ao registrar pagamento: $error'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
-  }
-
-  Map<String, dynamic> _customerMap(Map<String, dynamic> item) {
+  String _customerName(Map<String, dynamic> item) {
     final sale = item['vendas'] as Map<String, dynamic>?;
-    return sale?['clientes'] as Map<String, dynamic>? ?? const {};
+    final customer = sale?['clientes'] as Map<String, dynamic>?;
+    final name = customer?['nome']?.toString() ?? '';
+    return name.isNotEmpty ? name : 'Cliente não informado';
   }
 
   String _productNames(Map<String, dynamic> item) {
@@ -490,38 +334,5 @@ class _ReceivablesScreenState extends State<ReceivablesScreen> {
       return product?['nome']?.toString() ?? 'Produto excluído';
     });
     return names.isEmpty ? 'Produto não especificado' : names.join(', ');
-  }
-
-  void _sortReceivables(List<Map<String, dynamic>> receivables) {
-    switch (_selectedFilter) {
-      case 'Valor Pendente (Crescente)':
-        receivables.sort(
-          (first, second) => (first['valor'] as num).compareTo(
-            second['valor'] as num,
-          ),
-        );
-      case 'Valor Pendente (Decrescente)':
-        receivables.sort(
-          (first, second) => (second['valor'] as num).compareTo(
-            first['valor'] as num,
-          ),
-        );
-      case 'Data de Vencimento (Mais Distante)':
-        receivables.sort(
-          (first, second) => DateTime.parse(
-            second['data_vencimento'].toString(),
-          ).compareTo(
-            DateTime.parse(first['data_vencimento'].toString()),
-          ),
-        );
-      default:
-        receivables.sort(
-          (first, second) => DateTime.parse(
-            first['data_vencimento'].toString(),
-          ).compareTo(
-            DateTime.parse(second['data_vencimento'].toString()),
-          ),
-        );
-    }
   }
 }

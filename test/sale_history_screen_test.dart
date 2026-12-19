@@ -99,6 +99,54 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+      'meses iniciam recolhidos; tocar no nome do mês não abre, apenas a setinha (>= 48dp) expande e recolhe',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final sales = _FakeSaleProvider();
+    final sync = SyncController(_FakeSyncGateway());
+    addTearDown(sales.dispose);
+    addTearDown(sync.dispose);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<SaleProvider>.value(value: sales),
+          ChangeNotifierProvider<SyncController>.value(value: sync),
+        ],
+        child: const MaterialApp(home: SalesHistoryScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Inicia recolhido: evento "Cliente" não deve estar visível.
+    expect(find.text('SETEMBRO / 2026'), findsOneWidget);
+    expect(find.text('Cliente'), findsNothing);
+
+    // Tocar no título do mês NÃO deve expandir.
+    await tester.tap(find.text('SETEMBRO / 2026'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cliente'), findsNothing);
+
+    // O botão da setinha deve ter área clicável >= 48x48dp e abrir o mês.
+    final toggleFinder = find.byTooltip('Expandir mês');
+    expect(toggleFinder, findsOneWidget);
+    final toggleSize = tester.getSize(toggleFinder);
+    expect(toggleSize.width, greaterThanOrEqualTo(48));
+    expect(toggleSize.height, greaterThanOrEqualTo(48));
+
+    await tester.tap(toggleFinder);
+    await tester.pumpAndSettle();
+    expect(find.text('Cliente'), findsNWidgets(2));
+
+    // Tocar novamente na setinha recolhe.
+    await tester.tap(find.byTooltip('Recolher mês'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cliente'), findsNothing);
+  });
 }
 
 class _FakeSaleProvider extends ChangeNotifier implements SaleProvider {

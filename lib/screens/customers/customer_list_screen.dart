@@ -24,12 +24,21 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   String? _selectedFilter;
   String _searchQuery = '';
 
+  List<ClienteModel>? _cachedSource;
+  String _cachedQuery = '';
+  String? _cachedFilter;
+  List<ClienteModel> _cachedResult = const [];
+
   final List<String> _filterOptions = const [
     'Maiores Devedores',
     'Menores Devedores',
     'Maiores Compradores',
     'Menores Compradores',
+    'Todos os clientes (A–Z)',
   ];
+
+  bool get _hasActiveCriteria =>
+      _searchQuery.trim().isNotEmpty || _selectedFilter != null;
 
   @override
   void initState() {
@@ -47,11 +56,17 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     showSyncFeedback(context, report);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final provider = context.watch<CustomerProvider>();
-    final saleProvider = context.watch<SaleProvider>();
-    final customers = provider.customers;
+  List<ClienteModel> _computeCustomers(
+    List<ClienteModel> customers,
+    SaleProvider saleProvider,
+  ) {
+    if (!_hasActiveCriteria) return const [];
+    if (identical(_cachedSource, customers) &&
+        _cachedQuery == _searchQuery &&
+        _cachedFilter == _selectedFilter &&
+        _selectedFilter == null) {
+      return _cachedResult;
+    }
 
     final filteredCustomers = SearchHelper.filterList(
       items: customers,
@@ -71,29 +86,58 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       return (insights?['totalComprado'] as num?)?.toDouble() ?? 0.0;
     }
 
-    if (_selectedFilter != null) {
-      switch (_selectedFilter) {
-        case 'Maiores Devedores':
-          filteredCustomers.sort(
-            (a, b) => totalPendenteFor(b).compareTo(totalPendenteFor(a)),
-          );
-          break;
-        case 'Menores Devedores':
-          filteredCustomers.sort(
-            (a, b) => totalPendenteFor(a).compareTo(totalPendenteFor(b)),
-          );
-          break;
-        case 'Maiores Compradores':
-          filteredCustomers.sort(
-            (a, b) => totalCompradoFor(b).compareTo(totalCompradoFor(a)),
-          );
-          break;
-        case 'Menores Compradores':
-          filteredCustomers.sort(
-            (a, b) => totalCompradoFor(a).compareTo(totalCompradoFor(b)),
-          );
-          break;
-      }
+    switch (_selectedFilter) {
+      case 'Maiores Devedores':
+        filteredCustomers.sort(
+          (a, b) => totalPendenteFor(b).compareTo(totalPendenteFor(a)),
+        );
+        break;
+      case 'Menores Devedores':
+        filteredCustomers.sort(
+          (a, b) => totalPendenteFor(a).compareTo(totalPendenteFor(b)),
+        );
+        break;
+      case 'Maiores Compradores':
+        filteredCustomers.sort(
+          (a, b) => totalCompradoFor(b).compareTo(totalCompradoFor(a)),
+        );
+        break;
+      case 'Menores Compradores':
+        filteredCustomers.sort(
+          (a, b) => totalCompradoFor(a).compareTo(totalCompradoFor(b)),
+        );
+        break;
+      case 'Todos os clientes (A–Z)':
+        filteredCustomers.sort(
+          (a, b) => a.nome.toLowerCase().compareTo(b.nome.toLowerCase()),
+        );
+        break;
+    }
+
+    _cachedSource = customers;
+    _cachedQuery = _searchQuery;
+    _cachedFilter = _selectedFilter;
+    _cachedResult = filteredCustomers;
+    return filteredCustomers;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<CustomerProvider>();
+    final saleProvider = context.watch<SaleProvider>();
+    final customers = provider.customers;
+    final filteredCustomers = _computeCustomers(customers, saleProvider);
+
+    double totalPendenteFor(ClienteModel c) {
+      if (c.localId == null) return 0.0;
+      final insights = saleProvider.getCachedInsights(c.localId!);
+      return (insights?['totalPendente'] as num?)?.toDouble() ?? 0.0;
+    }
+
+    double totalCompradoFor(ClienteModel c) {
+      if (c.localId == null) return 0.0;
+      final insights = saleProvider.getCachedInsights(c.localId!);
+      return (insights?['totalComprado'] as num?)?.toDouble() ?? 0.0;
     }
 
     return Scaffold(
@@ -105,7 +149,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: _refreshCustomers,
-        child: provider.isLoading
+        child: provider.isLoading && customers.isEmpty
             ? ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: const [
@@ -115,188 +159,269 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                   ),
                 ],
               )
-            : Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        CustomSearchBar(
-                          hintText: 'Buscar Cliente pelo nome...',
-                          onChanged: (texto) {
-                            setState(() {
-                              _searchQuery = texto;
-                            });
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        const Text(
-                          'Filtrar Clientes',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        DropdownButtonFormField<String>(
-                          decoration: InputDecoration(
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
+            : Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 800),
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            CustomSearchBar(
+                              hintText: 'Buscar Cliente pelo nome...',
+                              debounceDuration:
+                                  const Duration(milliseconds: 220),
+                              onChanged: (texto) {
+                                setState(() {
+                                  _searchQuery = texto;
+                                });
+                              },
                             ),
-                            contentPadding: const EdgeInsets.symmetric(
-                              vertical: 12,
-                              horizontal: 16,
-                            ),
-                          ),
-                          initialValue: _filterOptions.contains(_selectedFilter)
-                              ? _selectedFilter
-                              : null,
-                          items: _filterOptions
-                              .map(
-                                (filter) => DropdownMenuItem(
-                                  value: filter,
-                                  child: Text(filter),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (value) {
-                            setState(() {
-                              _selectedFilter = value;
-                            });
-                          },
-                          isExpanded: true,
-                          hint: const Text('Ordenar por'),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: filteredCustomers.isEmpty
-                        ? ListView(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            children: const [
-                              SizedBox(
-                                height: 300,
-                                child: Center(
+                            const SizedBox(height: 12),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Expanded(
                                   child: Text(
-                                    'Nenhum cliente encontrado.',
+                                    'Filtrar Clientes',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      color: Colors.grey,
                                       fontSize: 16,
+                                      fontWeight: FontWeight.bold,
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          )
-                        : ListView.builder(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 0,
+                                if (_selectedFilter != null)
+                                  TextButton(
+                                    onPressed: () {
+                                      setState(() => _selectedFilter = null);
+                                    },
+                                    child: const Text('Limpar'),
+                                  ),
+                              ],
                             ),
-                            itemCount: filteredCustomers.length,
-                            itemBuilder: (context, index) {
-                              final c = filteredCustomers[index];
-                              final totalComprado = totalCompradoFor(c);
-                              final totalPendente = totalPendenteFor(c);
+                            const SizedBox(height: 6),
+                            DropdownButtonFormField<String>(
+                              key: ValueKey(_selectedFilter),
+                              decoration: InputDecoration(
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                  horizontal: 16,
+                                ),
+                              ),
+                              initialValue:
+                                  _filterOptions.contains(_selectedFilter)
+                                      ? _selectedFilter
+                                      : null,
+                              items: _filterOptions
+                                  .map(
+                                    (filter) => DropdownMenuItem(
+                                      value: filter,
+                                      child: Text(filter),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (value) {
+                                setState(() {
+                                  _selectedFilter = value;
+                                });
+                              },
+                              isExpanded: true,
+                              hint: const Text('Escolha um filtro para listar'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: !_hasActiveCriteria
+                            ? ListView(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                padding: const EdgeInsets.all(24),
+                                children: [
+                                  const SizedBox(height: 48),
+                                  const Icon(
+                                    Icons.person_search_outlined,
+                                    size: 56,
+                                    color: Colors.grey,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  const Text(
+                                    'Pesquise um cliente pelo nome ou escolha um filtro para listar.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                  if (customers.isNotEmpty) ...[
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      '${customers.length} clientes cadastrados',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: Colors.grey.shade600,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              )
+                            : filteredCustomers.isEmpty
+                                ? ListView(
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(),
+                                    children: const [
+                                      SizedBox(
+                                        height: 300,
+                                        child: Center(
+                                          child: Text(
+                                            'Nenhum cliente encontrado.',
+                                            style: TextStyle(
+                                              color: Colors.grey,
+                                              fontSize: 16,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                : ListView.builder(
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(),
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      0,
+                                      16,
+                                      88,
+                                    ),
+                                    itemCount: filteredCustomers.length,
+                                    itemBuilder: (context, index) {
+                                      final c = filteredCustomers[index];
+                                      final totalComprado = totalCompradoFor(c);
+                                      final totalPendente = totalPendenteFor(c);
 
-                              return Card(
-                                color: AppColors.surface,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  side: BorderSide(color: Colors.grey.shade800),
-                                ),
-                                child: ListTile(
-                                  onTap: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) =>
-                                            CustomerProfileScreen(customer: c),
-                                      ),
-                                    );
-                                  },
-                                  title: Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          c.nome,
-                                          style: const TextStyle(
-                                            color: AppColors.textPrimary,
-                                            fontWeight: FontWeight.bold,
+                                      return RepaintBoundary(
+                                        child: Card(
+                                          color: AppColors.surface,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                            side: BorderSide(
+                                              color: Colors.grey.shade800,
+                                            ),
+                                          ),
+                                          child: ListTile(
+                                            onTap: () {
+                                              Navigator.push(
+                                                context,
+                                                MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      CustomerProfileScreen(
+                                                    customer: c,
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                            title: Row(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Expanded(
+                                                  child: Text(
+                                                    c.nome,
+                                                    style: const TextStyle(
+                                                      color:
+                                                          AppColors.textPrimary,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Flexible(
+                                                  child: Text(
+                                                    c.referencia.isEmpty
+                                                        ? c.celular
+                                                        : c.referencia,
+                                                    style: const TextStyle(
+                                                      color: AppColors
+                                                          .textSecondary,
+                                                      fontSize: 12,
+                                                    ),
+                                                    textAlign: TextAlign.right,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            subtitle: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                const SizedBox(height: 4),
+                                                Text(
+                                                  'Total comprado: ${AppFormatters.formatCurrency(totalComprado)}',
+                                                  style: const TextStyle(
+                                                    color:
+                                                        AppColors.textSecondary,
+                                                    fontSize: 12,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  'Pendente: ${AppFormatters.formatCurrency(totalPendente)}',
+                                                  style: const TextStyle(
+                                                    color:
+                                                        AppColors.textSecondary,
+                                                    fontSize: 12,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            trailing: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                IconButton(
+                                                  icon: const Icon(
+                                                    Icons.edit,
+                                                    color: Colors.blue,
+                                                  ),
+                                                  onPressed: () =>
+                                                      _showEditDialog(c),
+                                                ),
+                                                IconButton(
+                                                  icon: const Icon(
+                                                    Icons.delete_outline,
+                                                    color: Colors.redAccent,
+                                                  ),
+                                                  onPressed: () =>
+                                                      _confirmDelete(c),
+                                                ),
+                                                IconButton(
+                                                  icon: const Icon(
+                                                    Icons.message,
+                                                    color: Colors.green,
+                                                  ),
+                                                  onPressed: () =>
+                                                      _openWhatsApp(c.celular),
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Flexible(
-                                        child: Text(
-                                          c.referencia.isEmpty
-                                              ? c.celular
-                                              : c.referencia,
-                                          style: const TextStyle(
-                                            color: AppColors.textSecondary,
-                                            fontSize: 12,
-                                          ),
-                                          textAlign: TextAlign.right,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                    ],
+                                      );
+                                    },
                                   ),
-                                  subtitle: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        'Total comprado: ${AppFormatters.formatCurrency(totalComprado)}',
-                                        style: const TextStyle(
-                                          color: AppColors.textSecondary,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                      Text(
-                                        'Pendente: ${AppFormatters.formatCurrency(totalPendente)}',
-                                        style: const TextStyle(
-                                          color: AppColors.textSecondary,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  trailing: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      IconButton(
-                                        icon: const Icon(Icons.edit,
-                                            color: Colors.blue),
-                                        onPressed: () => _showEditDialog(c),
-                                      ),
-                                      IconButton(
-                                        icon: const Icon(
-                                          Icons.delete_outline,
-                                          color: Colors.redAccent,
-                                        ),
-                                        onPressed: () => _confirmDelete(c),
-                                      ),
-                                      IconButton(
-                                        icon: const Icon(Icons.message,
-                                            color: Colors.green),
-                                        onPressed: () =>
-                                            _openWhatsApp(c.celular),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
       ),
       floatingActionButton: FloatingActionButton(

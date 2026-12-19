@@ -2,16 +2,27 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class AppFormatters {
+  static final NumberFormat _currencyFormat =
+      NumberFormat.simpleCurrency(locale: 'pt_BR');
+  static final DateFormat _dateFormat = DateFormat('dd/MM/yyyy');
+  static final DateFormat _dateTimeFormat = DateFormat('dd/MM/yyyy HH:mm');
+  static DateFormat? _monthYearFormat;
+
   static String formatCurrency(double value) {
-    return NumberFormat.simpleCurrency(locale: 'pt_BR').format(value);
+    return _currencyFormat.format(value);
   }
 
   static String formatDate(DateTime date) {
-    return DateFormat('dd/MM/yyyy').format(date);
+    return _dateFormat.format(date);
   }
 
   static String formatDateTime(DateTime date) {
-    return DateFormat('dd/MM/yyyy HH:mm').format(date);
+    return _dateTimeFormat.format(date);
+  }
+
+  static String formatMonthYear(DateTime date) {
+    final formatter = _monthYearFormat ??= DateFormat('MMMM / yyyy', 'pt_BR');
+    return formatter.format(date);
   }
 }
 

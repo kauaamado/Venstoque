@@ -38,48 +38,189 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   @override
   Widget build(BuildContext context) {
     final saleProvider = context.watch<SaleProvider>();
+    final canContinue = switch (_currentStep) {
+      0 => saleProvider.selectedCustomer != null,
+      1 => saleProvider.cart.isNotEmpty,
+      _ => true,
+    };
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Nova Venda'),
         actions: const [SyncStatusButton()],
       ),
-      body: Stepper(
-        type: StepperType.horizontal,
-        currentStep: _currentStep,
-        onStepContinue: () {
-          if (_currentStep == 0 && saleProvider.selectedCustomer == null) {
-            return;
-          }
-          if (_currentStep == 1 && saleProvider.cart.isEmpty) {
-            return;
-          }
-          if (_currentStep < 2) {
-            setState(() => _currentStep++);
-          } else {
-            _finalize();
-          }
-        },
-        onStepCancel: () {
-          if (_currentStep > 0) setState(() => _currentStep--);
-        },
-        steps: [
-          Step(
-            title: const Text('Cliente'),
-            isActive: _currentStep >= 0,
-            content: _buildCustomerStep(),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: Column(
+            children: [
+              _buildStepHeader(),
+              const Divider(height: 1),
+              Expanded(
+                child: switch (_currentStep) {
+                  0 => _buildCustomerStep(),
+                  1 => _buildItemsStep(),
+                  _ => _buildPaymentStep(),
+                },
+              ),
+            ],
           ),
-          Step(
-            title: const Text('Itens'),
-            isActive: _currentStep >= 1,
-            content: _buildItemsStep(),
-          ),
-          Step(
-            title: const Text('Fim'),
-            isActive: _currentStep >= 2,
-            content: _buildPaymentStep(),
-          ),
-        ],
+        ),
+      ),
+      bottomNavigationBar: _buildStickyFooter(
+        saleProvider: saleProvider,
+        canContinue: canContinue,
+      ),
+    );
+  }
+
+  Widget _buildStepHeader() {
+    const labels = ['1. Cliente', '2. Itens', '3. Pagamento'];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Row(
+        children: List.generate(labels.length, (index) {
+          final isActive = index == _currentStep;
+          final isDone = index < _currentStep;
+          return Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap:
+                    isDone ? () => setState(() => _currentStep = index) : null,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+                  decoration: BoxDecoration(
+                    color: isActive
+                        ? AppColors.primary.withValues(alpha: 0.22)
+                        : isDone
+                            ? Colors.green.withValues(alpha: 0.14)
+                            : AppColors.surface,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: isActive
+                          ? AppColors.primary
+                          : isDone
+                              ? Colors.green
+                              : Colors.grey.shade800,
+                    ),
+                  ),
+                  child: Text(
+                    labels[index],
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
+                      color: isActive
+                          ? Colors.white
+                          : isDone
+                              ? Colors.greenAccent
+                              : Colors.grey.shade400,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _buildStickyFooter({
+    required SaleProvider saleProvider,
+    required bool canContinue,
+  }) {
+    final primaryLabel = _currentStep == 2 ? 'Finalizar Venda' : 'Continuar';
+
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          border: Border(top: BorderSide(color: Colors.grey.shade800)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_currentStep >= 1)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${saleProvider.cart.length} ${saleProvider.cart.length == 1 ? 'item' : 'itens'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        'TOTAL: ${AppFormatters.formatCurrency(saleProvider.total)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.right,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.greenAccent,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            Row(
+              children: [
+                if (_currentStep > 0) ...[
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => setState(() => _currentStep--),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                      ),
+                      child: const Text('Voltar'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  flex: 2,
+                  child: FilledButton(
+                    onPressed: canContinue
+                        ? () {
+                            if (_currentStep < 2) {
+                              setState(() => _currentStep++);
+                            } else {
+                              _finalize();
+                            }
+                          }
+                        : null,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                    ),
+                    child: Text(primaryLabel),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -88,8 +229,6 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     final customers = context.watch<CustomerProvider>().customers;
     final selected = context.watch<SaleProvider>().selectedCustomer;
 
-    // Só busca depois que o nome é confirmado no teclado: listar todos os
-    // clientes de uma vez deixava a tela pesada.
     final bool hasCustomerQuery = _searchCustomerQuery.trim().isNotEmpty;
     final List<ClienteModel> filteredCustomers = hasCustomerQuery
         ? SearchHelper.filterList(
@@ -101,92 +240,151 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
             if (selected != null) selected,
           ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Padding(
-          padding: EdgeInsets.only(bottom: 16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Selecione o Cliente',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              SizedBox(height: 4),
-              Text(
-                'Digite o nome, toque em buscar no teclado e escolha o cliente',
-                style: TextStyle(fontSize: 14, color: Colors.grey),
-              ),
-            ],
-          ),
-        ),
-        CustomSearchBar(
-          hintText: 'Buscar cliente pelo nome...',
-          onSubmitted: (val) {
-            setState(() {
-              _searchCustomerQuery = val;
-            });
-          },
-        ),
-        const SizedBox(height: 16),
-        if (customers.isEmpty) ...[
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           const Text(
-              'Nenhum cliente cadastrado. Cadastre um cliente para prosseguir.'),
-        ] else if (!hasCustomerQuery && filteredCustomers.isEmpty) ...[
-          const Text('Digite o nome do cliente e confirme para buscar.',
-              style: TextStyle(color: Colors.grey)),
-        ] else if (filteredCustomers.isEmpty) ...[
-          const Text('Nenhum cliente encontrado com esse nome.',
-              style: TextStyle(color: Colors.grey)),
-        ] else ...[
-          ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: filteredCustomers.length,
-            itemBuilder: (context, index) {
-              final c = filteredCustomers[index];
-              final isSelected = selected?.localId == c.localId;
-
-              return Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color:
-                        isSelected ? AppColors.primary : Colors.grey.shade600,
-                    width: isSelected ? 2 : 1,
-                  ),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: ListTile(
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  title: Text(
-                    c.nome,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  subtitle: Padding(
-                    padding: const EdgeInsets.only(top: 4.0),
-                    child: Text(
-                      c.referencia.isEmpty ? c.celular : c.referencia,
-                      style:
-                          TextStyle(fontSize: 14, color: Colors.grey.shade400),
-                    ),
-                  ),
-                  trailing: isSelected
-                      ? const Icon(Icons.check_circle, color: AppColors.primary)
-                      : null,
-                  onTap: () => context.read<SaleProvider>().setCustomer(c),
-                ),
-              );
+            'Selecione o Cliente',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Digite o nome, toque em buscar e escolha o cliente',
+            style: TextStyle(fontSize: 13, color: Colors.grey),
+          ),
+          const SizedBox(height: 12),
+          CustomSearchBar(
+            hintText: 'Buscar cliente pelo nome...',
+            debounceDuration: const Duration(milliseconds: 220),
+            onChanged: (val) {
+              setState(() {
+                _searchCustomerQuery = val;
+              });
+            },
+            onSubmitted: (val) {
+              setState(() {
+                _searchCustomerQuery = val;
+              });
             },
           ),
+          if (selected != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColors.primary),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.check_circle,
+                    color: AppColors.primary,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Selecionado: ${selected.nome}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Expanded(
+            child: customers.isEmpty
+                ? const Center(
+                    child: Text(
+                      'Nenhum cliente cadastrado. Cadastre um cliente para prosseguir.',
+                      textAlign: TextAlign.center,
+                    ),
+                  )
+                : !hasCustomerQuery && filteredCustomers.isEmpty
+                    ? const Center(
+                        child: Text(
+                          'Digite o nome do cliente para buscar.',
+                          style: TextStyle(color: Colors.grey),
+                        ),
+                      )
+                    : filteredCustomers.isEmpty
+                        ? const Center(
+                            child: Text(
+                              'Nenhum cliente encontrado com esse nome.',
+                              style: TextStyle(color: Colors.grey),
+                            ),
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            itemCount: filteredCustomers.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 8),
+                            itemBuilder: (context, index) {
+                              final c = filteredCustomers[index];
+                              final isSelected = selected?.localId == c.localId;
+
+                              return RepaintBoundary(
+                                child: Material(
+                                  color: AppColors.surface,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                    side: BorderSide(
+                                      color: isSelected
+                                          ? AppColors.primary
+                                          : Colors.grey.shade700,
+                                      width: isSelected ? 2 : 1,
+                                    ),
+                                  ),
+                                  child: ListTile(
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 4,
+                                    ),
+                                    title: Text(
+                                      c.nome,
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      c.referencia.isEmpty
+                                          ? c.celular
+                                          : c.referencia,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: Colors.grey.shade400,
+                                      ),
+                                    ),
+                                    trailing: isSelected
+                                        ? const Icon(
+                                            Icons.check_circle,
+                                            color: AppColors.primary,
+                                          )
+                                        : null,
+                                    onTap: () => context
+                                        .read<SaleProvider>()
+                                        .setCustomer(c),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+          ),
         ],
-      ],
+      ),
     );
   }
 
@@ -200,159 +398,221 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
       searchBy: (p) => p.nome,
     );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Adicionar Produto',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 8),
-        CustomSearchBar(
-          hintText: 'Buscar produto...',
-          onChanged: (val) {
-            setState(() {
-              _searchProductQuery = val;
-            });
-          },
-        ),
-        const SizedBox(height: 8),
-        Container(
-          constraints: const BoxConstraints(maxHeight: 220),
-          decoration: BoxDecoration(
-            border: Border.all(color: Colors.grey.shade800),
-            borderRadius: BorderRadius.circular(8),
-            color: Colors.black12,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Adicionar Produto',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
-          child: filteredProducts.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.all(16.0),
-                  child: Text('Nenhum produto encontrado.',
-                      style: TextStyle(color: Colors.grey)),
-                )
-              : ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: filteredProducts.length,
-                  separatorBuilder: (_, __) =>
-                      Divider(height: 1, color: Colors.grey.shade800),
-                  itemBuilder: (context, index) {
-                    final prod = filteredProducts[index];
-                    return ListTile(
-                      title: Text(prod.nome,
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold)),
-                      subtitle: Text(
-                        'Estoque: ${prod.quantidadeEstoque}  •  ${AppFormatters.formatCurrency(prod.valorVenda)}',
-                        style: TextStyle(
-                            color: Colors.grey.shade400, fontSize: 13),
-                      ),
-                      trailing: const Icon(Icons.add_shopping_cart,
-                          color: Colors.green),
-                      onTap: () {
-                        context.read<SaleProvider>().addToCart(prod, 1);
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                          content: Text('${prod.nome} adicionado ao carrinho!'),
-                          duration: const Duration(seconds: 1),
-                          backgroundColor: Colors.green,
-                        ));
-                      },
-                    );
-                  },
-                ),
-        ),
-        const SizedBox(height: 24),
-        const Text(
-          'Carrinho de Compras:',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 8),
-        if (cart.isEmpty)
-          const Text('O carrinho está vazio.',
-              style: TextStyle(color: Colors.grey))
-        else
-          ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: cart.length,
-            itemBuilder: (context, index) {
-              final item = cart[index];
-              return Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.shade600, width: 1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: ListTile(
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  title: Text(
-                    item.produtoNome ?? '',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  subtitle: Padding(
-                    padding: const EdgeInsets.only(top: 4.0),
-                    child: Text(
-                      '${item.quantidade}x ${AppFormatters.formatCurrency(item.precoUnitario)}',
-                      style:
-                          TextStyle(fontSize: 14, color: Colors.grey.shade400),
-                    ),
-                  ),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.delete_outline,
-                        color: Colors.redAccent),
-                    onPressed: () =>
-                        context.read<SaleProvider>().removeFromCart(index),
-                  ),
-                ),
-              );
+          const SizedBox(height: 8),
+          CustomSearchBar(
+            hintText: 'Buscar produto...',
+            debounceDuration: const Duration(milliseconds: 220),
+            onChanged: (val) {
+              setState(() {
+                _searchProductQuery = val;
+              });
             },
           ),
-        const Divider(height: 32),
-        Text(
-          'TOTAL: ${AppFormatters.formatCurrency(context.watch<SaleProvider>().total)}',
-          style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Colors.greenAccent),
-        ),
-        const SizedBox(height: 16),
-      ],
+          const SizedBox(height: 8),
+          Expanded(
+            flex: 3,
+            child: Material(
+              color: AppColors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+                side: BorderSide(color: Colors.grey.shade800),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: filteredProducts.isEmpty
+                  ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(16.0),
+                        child: Text(
+                          'Nenhum produto encontrado.',
+                          style: TextStyle(color: Colors.grey),
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      itemCount: filteredProducts.length,
+                      separatorBuilder: (_, __) =>
+                          Divider(height: 1, color: Colors.grey.shade800),
+                      itemBuilder: (context, index) {
+                        final prod = filteredProducts[index];
+                        return RepaintBoundary(
+                          child: ListTile(
+                            dense: true,
+                            title: Text(
+                              prod.nome,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            subtitle: Text(
+                              'Estoque: ${prod.quantidadeEstoque}  •  ${AppFormatters.formatCurrency(prod.valorVenda)}',
+                              style: TextStyle(
+                                color: Colors.grey.shade400,
+                                fontSize: 12,
+                              ),
+                            ),
+                            trailing: const Icon(
+                              Icons.add_shopping_cart,
+                              color: Colors.green,
+                            ),
+                            onTap: () {
+                              context.read<SaleProvider>().addToCart(prod, 1);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    '${prod.nome} adicionado ao carrinho!',
+                                  ),
+                                  duration: const Duration(seconds: 1),
+                                  backgroundColor: Colors.green,
+                                ),
+                              );
+                            },
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Carrinho de Compras:',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 6),
+          Expanded(
+            flex: 2,
+            child: cart.isEmpty
+                ? const Center(
+                    child: Text(
+                      'O carrinho está vazio.',
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    itemCount: cart.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (context, index) {
+                      final item = cart[index];
+                      return Material(
+                        color: AppColors.surface,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          side: BorderSide(color: Colors.grey.shade700),
+                        ),
+                        child: ListTile(
+                          dense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 2,
+                          ),
+                          title: Text(
+                            item.produtoNome ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                          subtitle: Text(
+                            '${item.quantidade}x ${AppFormatters.formatCurrency(item.precoUnitario)}',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.grey.shade400,
+                            ),
+                          ),
+                          trailing: IconButton(
+                            icon: const Icon(
+                              Icons.delete_outline,
+                              color: Colors.redAccent,
+                            ),
+                            onPressed: () => context
+                                .read<SaleProvider>()
+                                .removeFromCart(index),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildPaymentStep() {
-    final type = context.watch<SaleProvider>().paymentType;
-    return RadioGroup<String>(
-      groupValue: type,
-      onChanged: (value) {
-        if (value != null) {
-          context.read<SaleProvider>().setPaymentType(value);
-        }
-      },
-      child: const Column(
+    final saleProvider = context.watch<SaleProvider>();
+    final type = saleProvider.paymentType;
+    final customer = saleProvider.selectedCustomer;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          RadioListTile(
-            title: Text('À Vista', style: TextStyle(color: Colors.white)),
-            value: 'a_vista',
-            activeColor: AppColors.primary,
-          ),
-          RadioListTile(
-            title: Text(
-              'Fiado / Pendente',
-              style: TextStyle(color: Colors.white),
+          if (customer != null)
+            Card(
+              color: AppColors.surface,
+              child: ListTile(
+                leading: const Icon(Icons.person, color: AppColors.primary),
+                title: Text(
+                  customer.nome,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text(
+                  '${saleProvider.cart.length} ${saleProvider.cart.length == 1 ? 'item' : 'itens'} • Total: ${AppFormatters.formatCurrency(saleProvider.total)}',
+                ),
+              ),
             ),
-            value: 'fiado',
-            activeColor: AppColors.primary,
+          const SizedBox(height: 12),
+          const Text(
+            'Forma de Pagamento',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
-          RadioListTile(
-            title: Text('Parcelado', style: TextStyle(color: Colors.white)),
-            value: 'parcelado',
-            activeColor: AppColors.primary,
+          const SizedBox(height: 8),
+          RadioGroup<String>(
+            groupValue: type,
+            onChanged: (value) {
+              if (value != null) {
+                context.read<SaleProvider>().setPaymentType(value);
+              }
+            },
+            child: const Column(
+              children: [
+                RadioListTile(
+                  title: Text('À Vista', style: TextStyle(color: Colors.white)),
+                  value: 'a_vista',
+                  activeColor: AppColors.primary,
+                ),
+                RadioListTile(
+                  title: Text(
+                    'Fiado / Pendente',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                  value: 'fiado',
+                  activeColor: AppColors.primary,
+                ),
+                RadioListTile(
+                  title:
+                      Text('Parcelado', style: TextStyle(color: Colors.white)),
+                  value: 'parcelado',
+                  activeColor: AppColors.primary,
+                ),
+              ],
+            ),
           ),
         ],
       ),

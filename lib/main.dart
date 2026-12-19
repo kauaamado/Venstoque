@@ -268,10 +268,13 @@ class _BootstrapGateState extends State<BootstrapGate> {
 
   @override
   Widget build(BuildContext context) {
+    if (_ready) {
+      return const MainNavigation();
+    }
     final controller = context.watch<SyncController>();
     final customers = context.watch<CustomerProvider>();
     final stock = context.watch<StockProvider>();
-    if (_ready || customers.customers.isNotEmpty || stock.products.isNotEmpty) {
+    if (customers.customers.isNotEmpty || stock.products.isNotEmpty) {
       return const MainNavigation();
     }
     final message = switch (controller.status) {
