@@ -10,6 +10,7 @@ import '../models/local/cliente_model.dart';
 import '../models/local/item_venda_model.dart';
 import '../models/local/parcela_model.dart';
 import '../models/local/produto_model.dart';
+import '../models/local/troca_venda_model.dart';
 import '../models/local/venda_model.dart';
 import '../models/local/sync_state_model.dart';
 import '../models/sync_report.dart';
@@ -137,6 +138,7 @@ class SyncService implements SyncGateway {
     await _runStageSafely('push clientes', _pushClientes);
     await _runStageSafely('push produtos', _pushProdutos);
     await _runStageSafely('push grafo de vendas', _pushSaleGraphs);
+    await _runStageSafely('push ações de venda', _pushSaleActions);
     await _runStageSafely('push vendas', _pushVendas);
     await _runStageSafely('push itens de venda', _pushItensVenda);
     await _runStageSafely('push parcelas', _pushParcelas);
@@ -763,6 +765,200 @@ class SyncService implements SyncGateway {
     }
   }
 
+  Future<void> _pushSaleActions() async {
+    final mutations = await _isar.syncMutationLocals
+        .filter()
+        .tenantIdEqualTo(_empresaId)
+        .stateEqualTo('queued')
+        .and()
+        .group(
+          (q) => q
+              .entityEqualTo('troca_venda')
+              .or()
+              .entityEqualTo('venda_metadata')
+              .or()
+              .entityEqualTo('venda_cancel'),
+        )
+        .sortByCreatedAt()
+        .limit(100)
+        .findAll();
+
+    for (final mutation in mutations) {
+      await _runRecordSafely(
+        'push ${mutation.entity}',
+        mutation.localId ?? mutation.id,
+        () async {
+          final payload = jsonDecode(mutation.payloadJson);
+          if (payload is! Map<String, dynamic>) {
+            await _markMutationNeedsAttention(
+              mutation,
+              'Payload inválido para ${mutation.entity}.',
+            );
+            return;
+          }
+          String? saleRemoteId = mutation.remoteId;
+          if ((saleRemoteId == null || saleRemoteId.isEmpty) &&
+              mutation.localId != null) {
+            final sale = await _isar.vendaLocals.get(mutation.localId!);
+            saleRemoteId = sale?.supabaseId;
+          }
+          if (saleRemoteId == null || saleRemoteId.isEmpty) {
+            _logDeferred(
+              mutation.entity,
+              mutation.localId ?? mutation.id,
+              'venda ainda não sincronizada',
+            );
+            return;
+          }
+
+          if (mutation.entity == 'troca_venda') {
+            final rawReturned = payload['returned_items'] as List? ?? const [];
+            final returnedItems = <Map<String, dynamic>>[];
+            for (final raw in rawReturned) {
+              if (raw is! Map) continue;
+              final pid = await _resolveProductRemoteId(
+                raw['produto_id']?.toString(),
+                (raw['produto_local_id'] as num?)?.toInt(),
+              );
+              if (pid == null) {
+                _logDeferred(
+                  'troca_venda',
+                  mutation.id,
+                  'produto devolvido ainda não sincronizado',
+                );
+                return;
+              }
+              returnedItems.add(<String, dynamic>{
+                'produto_id': pid,
+                'quantidade': raw['quantidade'],
+                'condicao': raw['condicao'] ?? 'bom_estado',
+              });
+            }
+
+            final rawNew = payload['new_items'] as List? ?? const [];
+            final newItems = <Map<String, dynamic>>[];
+            for (final raw in rawNew) {
+              if (raw is! Map) continue;
+              final pid = await _resolveProductRemoteId(
+                raw['produto_id']?.toString(),
+                (raw['produto_local_id'] as num?)?.toInt(),
+              );
+              if (pid == null) {
+                _logDeferred(
+                  'troca_venda',
+                  mutation.id,
+                  'produto substituto ainda não sincronizado',
+                );
+                return;
+              }
+              newItems.add(<String, dynamic>{
+                'produto_id': pid,
+                'quantidade': raw['quantidade'],
+                if (raw['preco_unitario'] != null)
+                  'preco_unitario': raw['preco_unitario'],
+              });
+            }
+
+            final response = await _client.rpc(
+              'process_sale_exchange',
+              params: {
+                'p_empresa_id': _empresaId,
+                'p_venda_id': saleRemoteId,
+                'p_operation_id': mutation.operationId,
+                'p_returned_items': returnedItems,
+                'p_new_items': newItems,
+                'p_tipo_acerto': payload['tipo_acerto'],
+                'p_forma_pagamento_acerto': payload['forma_pagamento_acerto'],
+                'p_motivo': payload['motivo'],
+              },
+            );
+            final resultMap = response is Map
+                ? Map<String, dynamic>.from(response)
+                : <String, dynamic>{};
+            final trocaId = resultMap['troca_id']?.toString();
+            await _isar.writeTxn(() async {
+              final troca = await _isar.trocaVendaLocals
+                  .filter()
+                  .empresaIdEqualTo(_empresaId)
+                  .idempotencyKeyEqualTo(mutation.operationId)
+                  .findFirst();
+              if (troca != null) {
+                troca
+                  ..supabaseId = trocaId ?? troca.supabaseId
+                  ..syncPending = false;
+                await _isar.trocaVendaLocals.put(troca);
+              }
+            });
+            await _completeMutation(mutation, resultMap);
+            _recordPushed();
+          } else if (mutation.entity == 'venda_metadata') {
+            String? clienteRemoteId = payload['cliente_id']?.toString();
+            if ((clienteRemoteId == null || clienteRemoteId.isEmpty) &&
+                payload['cliente_local_id'] is num) {
+              final cli = await _isar.clienteLocals
+                  .get((payload['cliente_local_id'] as num).toInt());
+              clienteRemoteId = cli?.supabaseId;
+              if (clienteRemoteId == null) {
+                _logDeferred(
+                  'venda_metadata',
+                  mutation.id,
+                  'cliente ainda não sincronizado',
+                );
+                return;
+              }
+            }
+            final response = await _client.rpc(
+              'edit_sale_metadata',
+              params: {
+                'p_empresa_id': _empresaId,
+                'p_venda_id': saleRemoteId,
+                'p_operation_id': mutation.operationId,
+                'p_cliente_id': clienteRemoteId,
+                'p_tipo_pagamento': payload['tipo_pagamento'],
+                'p_observacoes': payload['observacoes'],
+                'p_motivo': payload['motivo'],
+              },
+            );
+            await _completeMutation(
+              mutation,
+              response is Map
+                  ? Map<String, dynamic>.from(response)
+                  : <String, dynamic>{},
+            );
+            _recordPushed();
+          } else if (mutation.entity == 'venda_cancel') {
+            final response = await _client.rpc(
+              'cancel_sale_graph',
+              params: {
+                'p_empresa_id': _empresaId,
+                'p_venda_id': saleRemoteId,
+                'p_operation_id': mutation.operationId,
+                'p_motivo': payload['motivo'],
+              },
+            );
+            await _completeMutation(
+              mutation,
+              response is Map
+                  ? Map<String, dynamic>.from(response)
+                  : <String, dynamic>{},
+            );
+            _recordPushed();
+          }
+        },
+      );
+    }
+  }
+
+  Future<String?> _resolveProductRemoteId(
+    String? remoteId,
+    int? localId,
+  ) async {
+    if (remoteId != null && remoteId.isNotEmpty) return remoteId;
+    if (localId == null) return null;
+    final product = await _isar.produtoLocals.get(localId);
+    return product?.supabaseId;
+  }
+
   Future<void> _completeSaleGraph(
     SyncMutationLocal mutation,
     VendaLocal sale,
@@ -1252,6 +1448,10 @@ class SyncService implements SyncGateway {
           ..regraVersao = _asNullableInt(row['regra_versao'])
           ..tipoPagamento = _asString(row['tipo_pagamento'])
           ..observacoes = _asString(row['observacoes'])
+          ..status = _asNullableString(row['status']) ?? 'concluida'
+          ..editadaEm = _asNullableDate(row['editada_em'])
+          ..canceladaEm = _asNullableDate(row['cancelada_em'])
+          ..motivoCancelamento = _asNullableString(row['motivo_cancelamento'])
           ..legacyId = _asNullableInt(row['legacy_id'])
           ..syncPending = false;
         venda.cliente.value = cliente;

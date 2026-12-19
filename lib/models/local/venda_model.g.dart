@@ -22,98 +22,118 @@ const VendaLocalSchema = CollectionSchema(
       name: r'bootstrapGeneration',
       type: IsarType.long,
     ),
-    r'clienteLocalId': PropertySchema(
+    r'canceladaEm': PropertySchema(
       id: 1,
+      name: r'canceladaEm',
+      type: IsarType.dateTime,
+    ),
+    r'clienteLocalId': PropertySchema(
+      id: 2,
       name: r'clienteLocalId',
       type: IsarType.string,
     ),
     r'dataPrevistaRepasse': PropertySchema(
-      id: 2,
+      id: 3,
       name: r'dataPrevistaRepasse',
       type: IsarType.dateTime,
     ),
     r'dataVenda': PropertySchema(
-      id: 3,
+      id: 4,
       name: r'dataVenda',
       type: IsarType.dateTime,
     ),
     r'desconto': PropertySchema(
-      id: 4,
+      id: 5,
       name: r'desconto',
       type: IsarType.double,
     ),
+    r'editadaEm': PropertySchema(
+      id: 6,
+      name: r'editadaEm',
+      type: IsarType.dateTime,
+    ),
     r'empresaId': PropertySchema(
-      id: 5,
+      id: 7,
       name: r'empresaId',
       type: IsarType.string,
     ),
     r'legacyId': PropertySchema(
-      id: 6,
+      id: 8,
       name: r'legacyId',
       type: IsarType.long,
     ),
+    r'motivoCancelamento': PropertySchema(
+      id: 9,
+      name: r'motivoCancelamento',
+      type: IsarType.string,
+    ),
     r'observacoes': PropertySchema(
-      id: 7,
+      id: 10,
       name: r'observacoes',
       type: IsarType.string,
     ),
     r'regraVersao': PropertySchema(
-      id: 8,
+      id: 11,
       name: r'regraVersao',
       type: IsarType.long,
     ),
     r'rowVersion': PropertySchema(
-      id: 9,
+      id: 12,
       name: r'rowVersion',
       type: IsarType.long,
     ),
+    r'status': PropertySchema(
+      id: 13,
+      name: r'status',
+      type: IsarType.string,
+    ),
     r'supabaseId': PropertySchema(
-      id: 10,
+      id: 14,
       name: r'supabaseId',
       type: IsarType.string,
     ),
     r'syncOperationId': PropertySchema(
-      id: 11,
+      id: 15,
       name: r'syncOperationId',
       type: IsarType.string,
     ),
     r'syncPending': PropertySchema(
-      id: 12,
+      id: 16,
       name: r'syncPending',
       type: IsarType.bool,
     ),
     r'syncRevision': PropertySchema(
-      id: 13,
+      id: 17,
       name: r'syncRevision',
       type: IsarType.long,
     ),
     r'taxaMeioPagamento': PropertySchema(
-      id: 14,
+      id: 18,
       name: r'taxaMeioPagamento',
       type: IsarType.double,
     ),
     r'tipoPagamento': PropertySchema(
-      id: 15,
+      id: 19,
       name: r'tipoPagamento',
       type: IsarType.string,
     ),
     r'valorBruto': PropertySchema(
-      id: 16,
+      id: 20,
       name: r'valorBruto',
       type: IsarType.double,
     ),
     r'valorEntrada': PropertySchema(
-      id: 17,
+      id: 21,
       name: r'valorEntrada',
       type: IsarType.double,
     ),
     r'valorLiquidoRepasse': PropertySchema(
-      id: 18,
+      id: 22,
       name: r'valorLiquidoRepasse',
       type: IsarType.double,
     ),
     r'valorTotal': PropertySchema(
-      id: 19,
+      id: 23,
       name: r'valorTotal',
       type: IsarType.double,
     )
@@ -210,7 +230,14 @@ int _vendaLocalEstimateSize(
       bytesCount += 3 + value.length * 3;
     }
   }
+  {
+    final value = object.motivoCancelamento;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   bytesCount += 3 + object.observacoes.length * 3;
+  bytesCount += 3 + object.status.length * 3;
   {
     final value = object.supabaseId;
     if (value != null) {
@@ -234,25 +261,29 @@ void _vendaLocalSerialize(
   Map<Type, List<int>> allOffsets,
 ) {
   writer.writeLong(offsets[0], object.bootstrapGeneration);
-  writer.writeString(offsets[1], object.clienteLocalId);
-  writer.writeDateTime(offsets[2], object.dataPrevistaRepasse);
-  writer.writeDateTime(offsets[3], object.dataVenda);
-  writer.writeDouble(offsets[4], object.desconto);
-  writer.writeString(offsets[5], object.empresaId);
-  writer.writeLong(offsets[6], object.legacyId);
-  writer.writeString(offsets[7], object.observacoes);
-  writer.writeLong(offsets[8], object.regraVersao);
-  writer.writeLong(offsets[9], object.rowVersion);
-  writer.writeString(offsets[10], object.supabaseId);
-  writer.writeString(offsets[11], object.syncOperationId);
-  writer.writeBool(offsets[12], object.syncPending);
-  writer.writeLong(offsets[13], object.syncRevision);
-  writer.writeDouble(offsets[14], object.taxaMeioPagamento);
-  writer.writeString(offsets[15], object.tipoPagamento);
-  writer.writeDouble(offsets[16], object.valorBruto);
-  writer.writeDouble(offsets[17], object.valorEntrada);
-  writer.writeDouble(offsets[18], object.valorLiquidoRepasse);
-  writer.writeDouble(offsets[19], object.valorTotal);
+  writer.writeDateTime(offsets[1], object.canceladaEm);
+  writer.writeString(offsets[2], object.clienteLocalId);
+  writer.writeDateTime(offsets[3], object.dataPrevistaRepasse);
+  writer.writeDateTime(offsets[4], object.dataVenda);
+  writer.writeDouble(offsets[5], object.desconto);
+  writer.writeDateTime(offsets[6], object.editadaEm);
+  writer.writeString(offsets[7], object.empresaId);
+  writer.writeLong(offsets[8], object.legacyId);
+  writer.writeString(offsets[9], object.motivoCancelamento);
+  writer.writeString(offsets[10], object.observacoes);
+  writer.writeLong(offsets[11], object.regraVersao);
+  writer.writeLong(offsets[12], object.rowVersion);
+  writer.writeString(offsets[13], object.status);
+  writer.writeString(offsets[14], object.supabaseId);
+  writer.writeString(offsets[15], object.syncOperationId);
+  writer.writeBool(offsets[16], object.syncPending);
+  writer.writeLong(offsets[17], object.syncRevision);
+  writer.writeDouble(offsets[18], object.taxaMeioPagamento);
+  writer.writeString(offsets[19], object.tipoPagamento);
+  writer.writeDouble(offsets[20], object.valorBruto);
+  writer.writeDouble(offsets[21], object.valorEntrada);
+  writer.writeDouble(offsets[22], object.valorLiquidoRepasse);
+  writer.writeDouble(offsets[23], object.valorTotal);
 }
 
 VendaLocal _vendaLocalDeserialize(
@@ -263,26 +294,30 @@ VendaLocal _vendaLocalDeserialize(
 ) {
   final object = VendaLocal();
   object.bootstrapGeneration = reader.readLong(offsets[0]);
-  object.clienteLocalId = reader.readStringOrNull(offsets[1]);
-  object.dataPrevistaRepasse = reader.readDateTimeOrNull(offsets[2]);
-  object.dataVenda = reader.readDateTime(offsets[3]);
-  object.desconto = reader.readDouble(offsets[4]);
-  object.empresaId = reader.readStringOrNull(offsets[5]);
+  object.canceladaEm = reader.readDateTimeOrNull(offsets[1]);
+  object.clienteLocalId = reader.readStringOrNull(offsets[2]);
+  object.dataPrevistaRepasse = reader.readDateTimeOrNull(offsets[3]);
+  object.dataVenda = reader.readDateTime(offsets[4]);
+  object.desconto = reader.readDouble(offsets[5]);
+  object.editadaEm = reader.readDateTimeOrNull(offsets[6]);
+  object.empresaId = reader.readStringOrNull(offsets[7]);
   object.id = id;
-  object.legacyId = reader.readLongOrNull(offsets[6]);
-  object.observacoes = reader.readString(offsets[7]);
-  object.regraVersao = reader.readLongOrNull(offsets[8]);
-  object.rowVersion = reader.readLong(offsets[9]);
-  object.supabaseId = reader.readStringOrNull(offsets[10]);
-  object.syncOperationId = reader.readStringOrNull(offsets[11]);
-  object.syncPending = reader.readBool(offsets[12]);
-  object.syncRevision = reader.readLong(offsets[13]);
-  object.taxaMeioPagamento = reader.readDouble(offsets[14]);
-  object.tipoPagamento = reader.readString(offsets[15]);
-  object.valorBruto = reader.readDoubleOrNull(offsets[16]);
-  object.valorEntrada = reader.readDouble(offsets[17]);
-  object.valorLiquidoRepasse = reader.readDoubleOrNull(offsets[18]);
-  object.valorTotal = reader.readDouble(offsets[19]);
+  object.legacyId = reader.readLongOrNull(offsets[8]);
+  object.motivoCancelamento = reader.readStringOrNull(offsets[9]);
+  object.observacoes = reader.readString(offsets[10]);
+  object.regraVersao = reader.readLongOrNull(offsets[11]);
+  object.rowVersion = reader.readLong(offsets[12]);
+  object.status = reader.readString(offsets[13]);
+  object.supabaseId = reader.readStringOrNull(offsets[14]);
+  object.syncOperationId = reader.readStringOrNull(offsets[15]);
+  object.syncPending = reader.readBool(offsets[16]);
+  object.syncRevision = reader.readLong(offsets[17]);
+  object.taxaMeioPagamento = reader.readDouble(offsets[18]);
+  object.tipoPagamento = reader.readString(offsets[19]);
+  object.valorBruto = reader.readDoubleOrNull(offsets[20]);
+  object.valorEntrada = reader.readDouble(offsets[21]);
+  object.valorLiquidoRepasse = reader.readDoubleOrNull(offsets[22]);
+  object.valorTotal = reader.readDouble(offsets[23]);
   return object;
 }
 
@@ -296,42 +331,50 @@ P _vendaLocalDeserializeProp<P>(
     case 0:
       return (reader.readLong(offset)) as P;
     case 1:
-      return (reader.readStringOrNull(offset)) as P;
-    case 2:
       return (reader.readDateTimeOrNull(offset)) as P;
-    case 3:
-      return (reader.readDateTime(offset)) as P;
-    case 4:
-      return (reader.readDouble(offset)) as P;
-    case 5:
+    case 2:
       return (reader.readStringOrNull(offset)) as P;
+    case 3:
+      return (reader.readDateTimeOrNull(offset)) as P;
+    case 4:
+      return (reader.readDateTime(offset)) as P;
+    case 5:
+      return (reader.readDouble(offset)) as P;
     case 6:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readDateTimeOrNull(offset)) as P;
     case 7:
-      return (reader.readString(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 8:
       return (reader.readLongOrNull(offset)) as P;
     case 9:
-      return (reader.readLong(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 10:
-      return (reader.readStringOrNull(offset)) as P;
-    case 11:
-      return (reader.readStringOrNull(offset)) as P;
-    case 12:
-      return (reader.readBool(offset)) as P;
-    case 13:
-      return (reader.readLong(offset)) as P;
-    case 14:
-      return (reader.readDouble(offset)) as P;
-    case 15:
       return (reader.readString(offset)) as P;
+    case 11:
+      return (reader.readLongOrNull(offset)) as P;
+    case 12:
+      return (reader.readLong(offset)) as P;
+    case 13:
+      return (reader.readString(offset)) as P;
+    case 14:
+      return (reader.readStringOrNull(offset)) as P;
+    case 15:
+      return (reader.readStringOrNull(offset)) as P;
     case 16:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 17:
-      return (reader.readDouble(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 18:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (reader.readDouble(offset)) as P;
     case 19:
+      return (reader.readString(offset)) as P;
+    case 20:
+      return (reader.readDoubleOrNull(offset)) as P;
+    case 21:
+      return (reader.readDouble(offset)) as P;
+    case 22:
+      return (reader.readDoubleOrNull(offset)) as P;
+    case 23:
       return (reader.readDouble(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -784,6 +827,80 @@ extension VendaLocalQueryFilter
   }
 
   QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      canceladaEmIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'canceladaEm',
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      canceladaEmIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'canceladaEm',
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      canceladaEmEqualTo(DateTime? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'canceladaEm',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      canceladaEmGreaterThan(
+    DateTime? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'canceladaEm',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      canceladaEmLessThan(
+    DateTime? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'canceladaEm',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      canceladaEmBetween(
+    DateTime? lower,
+    DateTime? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'canceladaEm',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
       clienteLocalIdIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNull(
@@ -1129,6 +1246,78 @@ extension VendaLocalQueryFilter
   }
 
   QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      editadaEmIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'editadaEm',
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      editadaEmIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'editadaEm',
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition> editadaEmEqualTo(
+      DateTime? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'editadaEm',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      editadaEmGreaterThan(
+    DateTime? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'editadaEm',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition> editadaEmLessThan(
+    DateTime? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'editadaEm',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition> editadaEmBetween(
+    DateTime? lower,
+    DateTime? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'editadaEm',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
       empresaIdIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNull(
@@ -1405,6 +1594,160 @@ extension VendaLocalQueryFilter
   }
 
   QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      motivoCancelamentoIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'motivoCancelamento',
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      motivoCancelamentoIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'motivoCancelamento',
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      motivoCancelamentoEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'motivoCancelamento',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      motivoCancelamentoGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'motivoCancelamento',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      motivoCancelamentoLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'motivoCancelamento',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      motivoCancelamentoBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'motivoCancelamento',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      motivoCancelamentoStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'motivoCancelamento',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      motivoCancelamentoEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'motivoCancelamento',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      motivoCancelamentoContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'motivoCancelamento',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      motivoCancelamentoMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'motivoCancelamento',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      motivoCancelamentoIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'motivoCancelamento',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      motivoCancelamentoIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'motivoCancelamento',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
       observacoesEqualTo(
     String value, {
     bool caseSensitive = true,
@@ -1665,6 +2008,137 @@ extension VendaLocalQueryFilter
         includeLower: includeLower,
         upper: upper,
         includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition> statusEqualTo(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'status',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition> statusGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'status',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition> statusLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'status',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition> statusBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'status',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition> statusStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'status',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition> statusEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'status',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition> statusContains(
+      String value,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'status',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition> statusMatches(
+      String pattern,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'status',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition> statusIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'status',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      statusIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'status',
+        value: '',
       ));
     });
   }
@@ -2576,6 +3050,18 @@ extension VendaLocalQuerySortBy
     });
   }
 
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> sortByCanceladaEm() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'canceladaEm', Sort.asc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> sortByCanceladaEmDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'canceladaEm', Sort.desc);
+    });
+  }
+
   QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> sortByClienteLocalId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'clienteLocalId', Sort.asc);
@@ -2627,6 +3113,18 @@ extension VendaLocalQuerySortBy
     });
   }
 
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> sortByEditadaEm() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'editadaEm', Sort.asc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> sortByEditadaEmDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'editadaEm', Sort.desc);
+    });
+  }
+
   QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> sortByEmpresaId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'empresaId', Sort.asc);
@@ -2648,6 +3146,20 @@ extension VendaLocalQuerySortBy
   QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> sortByLegacyIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'legacyId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy>
+      sortByMotivoCancelamento() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'motivoCancelamento', Sort.asc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy>
+      sortByMotivoCancelamentoDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'motivoCancelamento', Sort.desc);
     });
   }
 
@@ -2684,6 +3196,18 @@ extension VendaLocalQuerySortBy
   QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> sortByRowVersionDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'rowVersion', Sort.desc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> sortByStatus() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'status', Sort.asc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> sortByStatusDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'status', Sort.desc);
     });
   }
 
@@ -2828,6 +3352,18 @@ extension VendaLocalQuerySortThenBy
     });
   }
 
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> thenByCanceladaEm() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'canceladaEm', Sort.asc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> thenByCanceladaEmDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'canceladaEm', Sort.desc);
+    });
+  }
+
   QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> thenByClienteLocalId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'clienteLocalId', Sort.asc);
@@ -2879,6 +3415,18 @@ extension VendaLocalQuerySortThenBy
     });
   }
 
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> thenByEditadaEm() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'editadaEm', Sort.asc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> thenByEditadaEmDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'editadaEm', Sort.desc);
+    });
+  }
+
   QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> thenByEmpresaId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'empresaId', Sort.asc);
@@ -2915,6 +3463,20 @@ extension VendaLocalQuerySortThenBy
     });
   }
 
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy>
+      thenByMotivoCancelamento() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'motivoCancelamento', Sort.asc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy>
+      thenByMotivoCancelamentoDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'motivoCancelamento', Sort.desc);
+    });
+  }
+
   QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> thenByObservacoes() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'observacoes', Sort.asc);
@@ -2948,6 +3510,18 @@ extension VendaLocalQuerySortThenBy
   QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> thenByRowVersionDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'rowVersion', Sort.desc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> thenByStatus() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'status', Sort.asc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> thenByStatusDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'status', Sort.desc);
     });
   }
 
@@ -3085,6 +3659,12 @@ extension VendaLocalQueryWhereDistinct
     });
   }
 
+  QueryBuilder<VendaLocal, VendaLocal, QDistinct> distinctByCanceladaEm() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'canceladaEm');
+    });
+  }
+
   QueryBuilder<VendaLocal, VendaLocal, QDistinct> distinctByClienteLocalId(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
@@ -3112,6 +3692,12 @@ extension VendaLocalQueryWhereDistinct
     });
   }
 
+  QueryBuilder<VendaLocal, VendaLocal, QDistinct> distinctByEditadaEm() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'editadaEm');
+    });
+  }
+
   QueryBuilder<VendaLocal, VendaLocal, QDistinct> distinctByEmpresaId(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
@@ -3122,6 +3708,14 @@ extension VendaLocalQueryWhereDistinct
   QueryBuilder<VendaLocal, VendaLocal, QDistinct> distinctByLegacyId() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'legacyId');
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QDistinct> distinctByMotivoCancelamento(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'motivoCancelamento',
+          caseSensitive: caseSensitive);
     });
   }
 
@@ -3141,6 +3735,13 @@ extension VendaLocalQueryWhereDistinct
   QueryBuilder<VendaLocal, VendaLocal, QDistinct> distinctByRowVersion() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'rowVersion');
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QDistinct> distinctByStatus(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'status', caseSensitive: caseSensitive);
     });
   }
 
@@ -3227,6 +3828,12 @@ extension VendaLocalQueryProperty
     });
   }
 
+  QueryBuilder<VendaLocal, DateTime?, QQueryOperations> canceladaEmProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'canceladaEm');
+    });
+  }
+
   QueryBuilder<VendaLocal, String?, QQueryOperations> clienteLocalIdProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'clienteLocalId');
@@ -3252,6 +3859,12 @@ extension VendaLocalQueryProperty
     });
   }
 
+  QueryBuilder<VendaLocal, DateTime?, QQueryOperations> editadaEmProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'editadaEm');
+    });
+  }
+
   QueryBuilder<VendaLocal, String?, QQueryOperations> empresaIdProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'empresaId');
@@ -3261,6 +3874,13 @@ extension VendaLocalQueryProperty
   QueryBuilder<VendaLocal, int?, QQueryOperations> legacyIdProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'legacyId');
+    });
+  }
+
+  QueryBuilder<VendaLocal, String?, QQueryOperations>
+      motivoCancelamentoProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'motivoCancelamento');
     });
   }
 
@@ -3279,6 +3899,12 @@ extension VendaLocalQueryProperty
   QueryBuilder<VendaLocal, int, QQueryOperations> rowVersionProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'rowVersion');
+    });
+  }
+
+  QueryBuilder<VendaLocal, String, QQueryOperations> statusProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'status');
     });
   }
 

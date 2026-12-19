@@ -6,6 +6,7 @@ import '../models/local/catalogo_model.dart';
 import '../models/local/item_venda_model.dart';
 import '../models/local/parcela_model.dart';
 import '../models/local/produto_model.dart';
+import '../models/local/troca_venda_model.dart';
 import '../models/local/venda_model.dart';
 import '../models/local/sync_state_model.dart';
 
@@ -17,6 +18,7 @@ class LocalDatabase {
     ProdutoLocalSchema,
     CatalogoLocalSchema,
     VendaLocalSchema,
+    TrocaVendaLocalSchema,
     ItemVendaLocalSchema,
     ParcelaLocalSchema,
     SyncStateLocalSchema,

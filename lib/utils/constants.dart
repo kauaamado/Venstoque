@@ -23,5 +23,8 @@ class AppTables {
   static const String empresaSlugHistorico = 'empresa_slug_historico';
   static const String empresaParametrosVersoes = 'empresa_parametros_versoes';
   static const String auditLogs = 'audit_logs';
+  static const String trocasVenda = 'trocas_venda';
+  static const String trocaItens = 'troca_itens';
+  static const String clientesCredito = 'clientes_credito';
   static const String historico = 'historico';
 }

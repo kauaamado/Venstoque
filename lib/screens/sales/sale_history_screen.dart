@@ -9,6 +9,7 @@ import '../../utils/formatters.dart';
 import '../../utils/sync_feedback.dart';
 import '../../widgets/sync_status_button.dart';
 import 'remote_history_screen.dart';
+import 'sale_exchange_screen.dart';
 
 class SalesHistoryScreen extends StatefulWidget {
   const SalesHistoryScreen({super.key});
@@ -197,6 +198,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
           paymentType == 'a_vista' ? 'À Vista' : 'Sem parcelas',
           isPending: false,
           isLegacy: isLegacy,
+          sale: sale,
         );
         continue;
       }
@@ -216,8 +218,10 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
           customer,
           productDescriptions.join(', '),
           'Parcelado (P: ${installment['numero_parcela']}/${installments.length})',
-          isPending: installment['status']?.toString() != 'pago',
+          isPending: installment['status']?.toString() != 'pago' &&
+              installment['status']?.toString() != 'cancelada',
           isLegacy: isLegacy,
+          sale: sale,
         );
       }
     }
@@ -234,15 +238,20 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
     String payment, {
     required bool isPending,
     bool isLegacy = false,
+    Map<String, dynamic>? sale,
   }) {
     final monthKey = DateTime(date.year, date.month);
+    final status = sale?['status']?.toString() ?? 'concluida';
     grouped.putIfAbsent(monthKey, () => []).add({
       'comprador': customer,
       'produtos': products,
       'pagamento': payment,
       'valor': value,
       'data': date,
+      'status': status,
+      'sale': sale,
     });
+    if (status == 'cancelada') return;
     final month = totals.putIfAbsent(
       monthKey,
       () => {'venda': 0, 'lucro': 0, 'pendente': 0},
@@ -269,11 +278,36 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
   }
 
   Widget _buildEventTile(Map<String, dynamic> event) {
+    final sale = event['sale'] as Map<String, dynamic>?;
+    final status = event['status']?.toString() ?? 'concluida';
+    final isCanceled = status == 'cancelada';
+
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      title: Text(
-        event['comprador'].toString(),
-        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+      title: Row(
+        children: [
+          Expanded(
+            child: Text(
+              event['comprador'].toString(),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+                decoration: isCanceled ? TextDecoration.lineThrough : null,
+              ),
+            ),
+          ),
+          if (status == 'com_troca')
+            const Chip(
+              label: Text('COM TROCA', style: TextStyle(fontSize: 10)),
+              visualDensity: VisualDensity.compact,
+            )
+          else if (isCanceled)
+            const Chip(
+              label: Text('CANCELADA', style: TextStyle(fontSize: 10)),
+              backgroundColor: AppColors.error,
+              visualDensity: VisualDensity.compact,
+            ),
+        ],
       ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -291,14 +325,220 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
           ),
         ],
       ),
-      trailing: Text(
-        AppFormatters.formatCurrency((event['valor'] as num).toDouble()),
-        style: const TextStyle(
-          fontWeight: FontWeight.bold,
-          fontSize: 14,
-          color: Colors.greenAccent,
-        ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            AppFormatters.formatCurrency((event['valor'] as num).toDouble()),
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+              color: isCanceled ? Colors.grey : Colors.greenAccent,
+            ),
+          ),
+          if (sale != null && !isCanceled)
+            PopupMenuButton<String>(
+              onSelected: (action) => _handleSaleAction(action, sale),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'exchange', child: Text('Trocar item')),
+                PopupMenuItem(value: 'edit', child: Text('Editar dados')),
+                PopupMenuItem(value: 'cancel', child: Text('Cancelar venda')),
+              ],
+            ),
+        ],
       ),
     );
+  }
+
+  Future<void> _handleSaleAction(
+    String action,
+    Map<String, dynamic> sale,
+  ) async {
+    if (action == 'exchange') {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => SaleExchangeScreen(sale: sale),
+        ),
+      );
+      return;
+    }
+    if (action == 'edit') {
+      await _showEditMetadataDialog(sale);
+      return;
+    }
+    if (action == 'cancel') {
+      await _showCancelSaleDialog(sale);
+    }
+  }
+
+  Future<void> _showEditMetadataDialog(Map<String, dynamic> sale) async {
+    var paymentType = sale['tipo_pagamento']?.toString() ?? 'a_vista';
+    final obsController = TextEditingController(
+      text: sale['observacoes']?.toString() ?? '',
+    );
+    final reasonController = TextEditingController();
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Editar dados da venda'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<String>(
+              initialValue:
+                  const ['a_vista', 'parcelado', 'fiado'].contains(paymentType)
+                      ? paymentType
+                      : 'a_vista',
+              decoration:
+                  const InputDecoration(labelText: 'Forma de pagamento'),
+              items: const [
+                DropdownMenuItem(value: 'a_vista', child: Text('À Vista')),
+                DropdownMenuItem(value: 'parcelado', child: Text('Parcelado')),
+                DropdownMenuItem(value: 'fiado', child: Text('Fiado')),
+              ],
+              onChanged: (value) {
+                if (value != null) paymentType = value;
+              },
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: obsController,
+              decoration: const InputDecoration(labelText: 'Observações'),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: reasonController,
+              decoration: const InputDecoration(
+                labelText: 'Motivo da edição (obrigatório)',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Salvar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      final reason = reasonController.text.trim();
+      if (reason.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Informe o motivo da edição.'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      } else {
+        try {
+          await context.read<SaleProvider>().editSaleMetadata(
+                saleLocalId: sale['local_id'].toString(),
+                tipoPagamento: paymentType,
+                observacoes: obsController.text.trim(),
+                motivo: reason,
+              );
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Venda atualizada com sucesso.'),
+              backgroundColor: AppColors.primary,
+            ),
+          );
+        } catch (error) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Erro ao editar venda: $error'),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        }
+      }
+    }
+
+    obsController.dispose();
+    reasonController.dispose();
+  }
+
+  Future<void> _showCancelSaleDialog(Map<String, dynamic> sale) async {
+    final reasonController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Cancelar venda'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'O estoque dos itens será estornado e as parcelas pendentes serão canceladas.',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: reasonController,
+              decoration: const InputDecoration(
+                labelText: 'Motivo do cancelamento (obrigatório)',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Voltar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Confirmar cancelamento'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      final reason = reasonController.text.trim();
+      if (reason.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Informe o motivo do cancelamento.'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      } else {
+        try {
+          await context.read<SaleProvider>().cancelSale(
+                saleLocalId: sale['local_id'].toString(),
+                motivo: reason,
+              );
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Venda cancelada com sucesso.'),
+              backgroundColor: AppColors.primary,
+            ),
+          );
+        } catch (error) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Erro ao cancelar venda: $error'),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        }
+      }
+    }
+
+    reasonController.dispose();
   }
 }

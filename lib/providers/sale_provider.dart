@@ -11,12 +11,29 @@ import '../models/local/cliente_model.dart';
 import '../models/local/item_venda_model.dart';
 import '../models/local/parcela_model.dart';
 import '../models/local/produto_model.dart';
+import '../models/local/troca_venda_model.dart';
 import '../models/local/venda_model.dart';
 import '../models/parcela_model.dart';
 import '../models/produto_model.dart';
 import '../models/venda_model.dart';
 import '../models/local/sync_state_model.dart';
+import '../services/sync_mutation_queue.dart';
+import '../utils/exchange_calculator.dart';
 import '../utils/money_cents.dart';
+
+class SaleExchangeItemInput {
+  const SaleExchangeItemInput({
+    required this.produtoLocalId,
+    required this.quantidade,
+    this.condicao = 'bom_estado',
+    this.precoUnitario,
+  });
+
+  final String produtoLocalId;
+  final int quantidade;
+  final String condicao;
+  final double? precoUnitario;
+}
 
 class SaleProvider with ChangeNotifier {
   SaleProvider(this._isar, {required String empresaId})
@@ -363,6 +380,476 @@ class SaleProvider with ChangeNotifier {
     await _refreshSales();
   }
 
+  Future<ExchangeSummary?> registerSaleExchange({
+    required String saleLocalId,
+    required List<SaleExchangeItemInput> returnedItems,
+    required List<SaleExchangeItemInput> newItems,
+    required String tipoAcerto,
+    String? formaPagamentoAcerto,
+    required String motivo,
+    String? operationId,
+    bool allowNegativeStock = false,
+  }) async {
+    final reason = motivo.trim();
+    if (reason.isEmpty) {
+      throw ArgumentError.value(
+          motivo, 'motivo', 'O motivo da troca é obrigatório.');
+    }
+    if (returnedItems.isEmpty && newItems.isEmpty) {
+      throw ArgumentError('Informe ao menos um item devolvido ou substituto.');
+    }
+    final localSaleId = _requiredLocalId(saleLocalId, 'saleLocalId');
+    final opId = (operationId == null || operationId.trim().isEmpty)
+        ? const Uuid().v4()
+        : operationId.trim();
+
+    ExchangeSummary? summary;
+    _setLoading(true);
+    try {
+      await _isar.writeTxn(() async {
+        final existingTroca = await _isar.trocaVendaLocals
+            .filter()
+            .empresaIdEqualTo(_empresaId)
+            .idempotencyKeyEqualTo(opId)
+            .findFirst();
+        if (existingTroca != null) {
+          return;
+        }
+
+        final sale = await _isar.vendaLocals.get(localSaleId);
+        if (sale == null || sale.empresaId != _empresaId) {
+          throw StateError('Venda local não encontrada para esta empresa.');
+        }
+        if (sale.status == 'cancelada') {
+          throw StateError(
+              'Não é possível trocar itens de uma venda cancelada.');
+        }
+
+        final saleItems = await _isar.itemVendaLocals
+            .filter()
+            .empresaIdEqualTo(_empresaId)
+            .vendaLocalIdEqualTo(sale.id)
+            .findAll();
+        final saleItemsByProduct = <int, ItemVendaLocal>{
+          for (final item in saleItems)
+            if (item.produtoLocalId != null) item.produtoLocalId!: item,
+        };
+
+        final previousTrocas = await _isar.trocaVendaLocals
+            .filter()
+            .empresaIdEqualTo(_empresaId)
+            .vendaLocalIdEqualTo(sale.id)
+            .findAll();
+        final alreadyReturnedByProduct = <String, int>{};
+        for (final prev in previousTrocas) {
+          final decoded = jsonDecode(prev.itensJson);
+          if (decoded is! List) continue;
+          for (final raw in decoded) {
+            if (raw is! Map) continue;
+            if (raw['tipo'] == 'devolvido' && raw['produto_local_id'] != null) {
+              final pid = raw['produto_local_id'].toString();
+              alreadyReturnedByProduct[pid] =
+                  (alreadyReturnedByProduct[pid] ?? 0) +
+                      ((raw['quantidade'] as num?)?.toInt() ?? 0);
+            }
+          }
+        }
+
+        final returnedLines = <ExchangeLine>[];
+        final returnedProducts = <int, ProdutoLocal>{};
+        final returnedPayload = <Map<String, dynamic>>[];
+        final storedItemsJson = <Map<String, dynamic>>[];
+
+        for (final input in returnedItems) {
+          final prodLocalId =
+              _requiredLocalId(input.produtoLocalId, 'produtoLocalId');
+          final soldItem = saleItemsByProduct[prodLocalId];
+          if (soldItem == null) {
+            throw StateError('Item devolvido não pertence à venda.');
+          }
+          final product = await _isar.produtoLocals.get(prodLocalId);
+          if (product == null || product.empresaId != _empresaId) {
+            throw StateError('Produto devolvido não encontrado.');
+          }
+          final maxReturnable = soldItem.quantidade -
+              (alreadyReturnedByProduct[prodLocalId.toString()] ?? 0);
+          final unitPriceCents = MoneyCents.fromDouble(soldItem.precoUnitario);
+          final unitCostCents = MoneyCents.fromDouble(
+            soldItem.custoUnitarioSnapshot ?? soldItem.custoUnitario,
+          );
+          returnedLines.add(
+            ExchangeLine(
+              produtoId: prodLocalId.toString(),
+              quantidade: input.quantidade,
+              valorUnitarioCents: unitPriceCents,
+              custoUnitarioSnapshotCents: unitCostCents,
+              condicao: input.condicao,
+              maxReturnableQuantity: maxReturnable,
+            ),
+          );
+          returnedProducts[prodLocalId] = product;
+          returnedPayload.add(<String, dynamic>{
+            'produto_local_id': prodLocalId,
+            'produto_id': product.supabaseId,
+            'quantidade': input.quantidade,
+            'condicao': input.condicao,
+          });
+          storedItemsJson.add(<String, dynamic>{
+            'tipo': 'devolvido',
+            'produto_local_id': prodLocalId,
+            'produto_id': product.supabaseId,
+            'produto_nome': product.nome,
+            'quantidade': input.quantidade,
+            'valor_unitario': unitPriceCents.toDouble(),
+            'custo_unitario_snapshot': unitCostCents.toDouble(),
+            'condicao': input.condicao,
+          });
+        }
+
+        final newLines = <ExchangeLine>[];
+        final newProducts = <int, ProdutoLocal>{};
+        final newPayload = <Map<String, dynamic>>[];
+
+        for (final input in newItems) {
+          final prodLocalId =
+              _requiredLocalId(input.produtoLocalId, 'produtoLocalId');
+          final product = await _isar.produtoLocals.get(prodLocalId);
+          if (product == null ||
+              product.empresaId != _empresaId ||
+              !product.ativo) {
+            throw StateError('Produto substituto indisponível.');
+          }
+          if (!allowNegativeStock &&
+              product.quantidadeEstoque < input.quantidade) {
+            throw StateError('Estoque insuficiente para ${product.nome}.');
+          }
+          final unitPriceCents = MoneyCents.fromDouble(
+            input.precoUnitario ?? product.valorVenda,
+          );
+          final unitCostCents = MoneyCents.fromDouble(product.precoCusto);
+          newLines.add(
+            ExchangeLine(
+              produtoId: prodLocalId.toString(),
+              quantidade: input.quantidade,
+              valorUnitarioCents: unitPriceCents,
+              custoUnitarioSnapshotCents: unitCostCents,
+            ),
+          );
+          newProducts[prodLocalId] = product;
+          newPayload.add(<String, dynamic>{
+            'produto_local_id': prodLocalId,
+            'produto_id': product.supabaseId,
+            'quantidade': input.quantidade,
+            'preco_unitario': unitPriceCents.toDouble(),
+          });
+          storedItemsJson.add(<String, dynamic>{
+            'tipo': 'novo',
+            'produto_local_id': prodLocalId,
+            'produto_id': product.supabaseId,
+            'produto_nome': product.nome,
+            'quantidade': input.quantidade,
+            'valor_unitario': unitPriceCents.toDouble(),
+            'custo_unitario_snapshot': unitCostCents.toDouble(),
+            'condicao': 'bom_estado',
+          });
+        }
+
+        final saleInstallments = await _isar.parcelaLocals
+            .filter()
+            .empresaIdEqualTo(_empresaId)
+            .vendaLocalIdEqualTo(sale.id)
+            .findAll();
+        final openInstallments = saleInstallments
+            .where((p) => p.status == 'pendente')
+            .map(
+              (p) => OpenInstallment(
+                id: p.id.toString(),
+                numeroParcela: p.numeroParcela,
+                valorCents: MoneyCents.fromDouble(p.valor),
+              ),
+            )
+            .toList();
+
+        summary = ExchangeCalculator.evaluate(
+          returnedItems: returnedLines,
+          newItems: newLines,
+          openInstallments: openInstallments,
+          negativePreference: tipoAcerto,
+        );
+
+        // Atualiza estoques (bom estado retorna; avaria não volta ao vendável)
+        for (final line in returnedLines) {
+          if (line.condicao != 'bom_estado') continue;
+          final pid = int.parse(line.produtoId);
+          final product = returnedProducts[pid]!;
+          product
+            ..quantidadeEstoque += line.quantidade
+            ..syncRevision = product.syncRevision + 1;
+          await _isar.produtoLocals.put(product);
+        }
+        for (final line in newLines) {
+          final pid = int.parse(line.produtoId);
+          final product = newProducts[pid]!;
+          product
+            ..quantidadeEstoque -= line.quantidade
+            ..syncRevision = product.syncRevision + 1;
+          await _isar.produtoLocals.put(product);
+        }
+
+        // Acerto financeiro
+        final now = DateTime.now();
+        if (summary!.differenceCents.cents > 0 &&
+            tipoAcerto == 'nova_parcela') {
+          final maxNum = saleInstallments.fold<int>(
+            0,
+            (maxVal, p) => p.numeroParcela > maxVal ? p.numeroParcela : maxVal,
+          );
+          final due = DateTime(now.year, now.month, now.day)
+              .add(const Duration(days: 30));
+          final novaParcela = ParcelaLocal()
+            ..empresaId = _empresaId
+            ..vendaLocalId = sale.id
+            ..numeroParcela = maxNum + 1
+            ..valor = summary!.differenceCents.toDouble()
+            ..dataVencimento = due
+            ..status = 'pendente';
+          novaParcela.venda.value = sale;
+          await _isar.parcelaLocals.put(novaParcela);
+          await novaParcela.venda.save();
+        } else if (summary!.differenceCents.cents < 0 &&
+            tipoAcerto == 'abatimento_parcelas') {
+          final byId = {for (final p in saleInstallments) p.id.toString(): p};
+          for (final abatement in summary!.installmentAbatements) {
+            final target = byId[abatement.installmentId];
+            if (target == null) continue;
+            if (abatement.remainingCents.cents == 0) {
+              target
+                ..valor = 0
+                ..status = 'pago'
+                ..dataPagamento = DateTime(now.year, now.month, now.day)
+                ..syncRevision = target.syncRevision + 1;
+            } else {
+              target
+                ..valor = abatement.remainingCents.toDouble()
+                ..syncRevision = target.syncRevision + 1;
+            }
+            await _isar.parcelaLocals.put(target);
+          }
+        }
+
+        sale
+          ..status = 'com_troca'
+          ..editadaEm = now
+          ..syncRevision = sale.syncRevision + 1;
+        await _isar.vendaLocals.put(sale);
+
+        final troca = TrocaVendaLocal()
+          ..empresaId = _empresaId
+          ..vendaLocalId = sale.id
+          ..idempotencyKey = opId
+          ..valorDevolvido = summary!.returnedTotalCents.toDouble()
+          ..valorNovo = summary!.newTotalCents.toDouble()
+          ..diferenca = summary!.differenceCents.toDouble()
+          ..tipoAcerto = tipoAcerto
+          ..formaPagamentoAcerto = formaPagamentoAcerto
+          ..motivo = reason
+          ..itensJson = jsonEncode(storedItemsJson)
+          ..createdAt = now
+          ..syncPending = true;
+        await _isar.trocaVendaLocals.put(troca);
+
+        await SyncMutationQueue.queueSaleExchange(
+          isar: _isar,
+          tenantId: _empresaId,
+          operationId: opId,
+          saleLocalId: sale.id,
+          saleRemoteId: sale.supabaseId,
+          returnedItems: returnedPayload,
+          newItems: newPayload,
+          tipoAcerto: tipoAcerto,
+          formaPagamentoAcerto: formaPagamentoAcerto,
+          motivo: reason,
+        );
+      });
+
+      await _refreshSales();
+      _errorMessage = null;
+      return summary;
+    } catch (error, stackTrace) {
+      _recordError('Erro ao registrar troca de venda', error, stackTrace);
+      rethrow;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<void> editSaleMetadata({
+    required String saleLocalId,
+    String? clienteLocalId,
+    String? tipoPagamento,
+    String? observacoes,
+    required String motivo,
+    String? operationId,
+  }) async {
+    final reason = motivo.trim();
+    if (reason.isEmpty) {
+      throw ArgumentError.value(
+          motivo, 'motivo', 'O motivo da edição é obrigatório.');
+    }
+    final localSaleId = _requiredLocalId(saleLocalId, 'saleLocalId');
+    final opId = (operationId == null || operationId.trim().isEmpty)
+        ? const Uuid().v4()
+        : operationId.trim();
+
+    _setLoading(true);
+    try {
+      await _isar.writeTxn(() async {
+        final sale = await _isar.vendaLocals.get(localSaleId);
+        if (sale == null || sale.empresaId != _empresaId) {
+          throw StateError('Venda local não encontrada para esta empresa.');
+        }
+        if (sale.status == 'cancelada') {
+          throw StateError('Não é possível editar uma venda cancelada.');
+        }
+
+        int? nextClienteLocalId;
+        String? nextClienteRemoteId;
+        if (clienteLocalId != null && clienteLocalId.trim().isNotEmpty) {
+          nextClienteLocalId =
+              _requiredLocalId(clienteLocalId, 'clienteLocalId');
+          final customer = await _isar.clienteLocals.get(nextClienteLocalId);
+          if (customer == null || customer.empresaId != _empresaId) {
+            throw StateError('Cliente local não encontrado.');
+          }
+          nextClienteRemoteId = customer.supabaseId;
+          sale
+            ..clienteLocalId = customer.id.toString()
+            ..cliente.value = customer;
+        }
+        if (tipoPagamento != null && tipoPagamento.trim().isNotEmpty) {
+          sale.tipoPagamento = tipoPagamento.trim();
+        }
+        if (observacoes != null) {
+          sale.observacoes = observacoes;
+        }
+        sale
+          ..editadaEm = DateTime.now()
+          ..syncRevision = sale.syncRevision + 1;
+
+        await _isar.vendaLocals.put(sale);
+        if (nextClienteLocalId != null) {
+          await sale.cliente.save();
+        }
+
+        await SyncMutationQueue.queueSaleMetadataEdit(
+          isar: _isar,
+          tenantId: _empresaId,
+          operationId: opId,
+          saleLocalId: sale.id,
+          saleRemoteId: sale.supabaseId,
+          clienteLocalId: nextClienteLocalId,
+          clienteRemoteId: nextClienteRemoteId,
+          tipoPagamento: tipoPagamento,
+          observacoes: observacoes,
+          motivo: reason,
+        );
+      });
+
+      await _refreshSales();
+      _errorMessage = null;
+    } catch (error, stackTrace) {
+      _recordError('Erro ao editar metadados da venda', error, stackTrace);
+      rethrow;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<void> cancelSale({
+    required String saleLocalId,
+    required String motivo,
+    String? operationId,
+  }) async {
+    final reason = motivo.trim();
+    if (reason.isEmpty) {
+      throw ArgumentError.value(
+        motivo,
+        'motivo',
+        'O motivo do cancelamento é obrigatório.',
+      );
+    }
+    final localSaleId = _requiredLocalId(saleLocalId, 'saleLocalId');
+    final opId = (operationId == null || operationId.trim().isEmpty)
+        ? const Uuid().v4()
+        : operationId.trim();
+
+    _setLoading(true);
+    try {
+      await _isar.writeTxn(() async {
+        final sale = await _isar.vendaLocals.get(localSaleId);
+        if (sale == null || sale.empresaId != _empresaId) {
+          throw StateError('Venda local não encontrada para esta empresa.');
+        }
+        if (sale.status == 'cancelada') {
+          return; // replay idempotente
+        }
+
+        final items = await _isar.itemVendaLocals
+            .filter()
+            .empresaIdEqualTo(_empresaId)
+            .vendaLocalIdEqualTo(sale.id)
+            .findAll();
+        for (final item in items) {
+          final prodId = item.produtoLocalId;
+          if (prodId == null) continue;
+          final product = await _isar.produtoLocals.get(prodId);
+          if (product == null || product.empresaId != _empresaId) continue;
+          product
+            ..quantidadeEstoque += item.quantidade
+            ..syncRevision = product.syncRevision + 1;
+          await _isar.produtoLocals.put(product);
+        }
+
+        final parcelas = await _isar.parcelaLocals
+            .filter()
+            .empresaIdEqualTo(_empresaId)
+            .vendaLocalIdEqualTo(sale.id)
+            .findAll();
+        for (final parcela in parcelas) {
+          if (parcela.status != 'pendente') continue;
+          parcela
+            ..status = 'cancelada'
+            ..syncRevision = parcela.syncRevision + 1;
+          await _isar.parcelaLocals.put(parcela);
+        }
+
+        sale
+          ..status = 'cancelada'
+          ..canceladaEm = DateTime.now()
+          ..motivoCancelamento = reason
+          ..syncRevision = sale.syncRevision + 1;
+        await _isar.vendaLocals.put(sale);
+
+        await SyncMutationQueue.queueSaleCancel(
+          isar: _isar,
+          tenantId: _empresaId,
+          operationId: opId,
+          saleLocalId: sale.id,
+          saleRemoteId: sale.supabaseId,
+          motivo: reason,
+        );
+      });
+
+      await _refreshSales();
+      _errorMessage = null;
+    } catch (error, stackTrace) {
+      _recordError('Erro ao cancelar venda', error, stackTrace);
+      rethrow;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
   Future<void> markAllParcelsAsPaid(String saleId) async {
     final localSaleId = _requiredLocalId(saleId, 'vendaLocalId');
     final installments = await _isar.parcelaLocals
@@ -559,8 +1046,11 @@ class SaleProvider with ChangeNotifier {
         .map(_saleHistoryMap)
         .toList();
     _receivables = snapshots
+        .where((snapshot) => snapshot.sale.status != 'cancelada')
         .expand(_receivableMaps)
-        .where((installment) => installment['status'] != 'pago')
+        .where((installment) =>
+            installment['status'] != 'pago' &&
+            installment['status'] != 'cancelada')
         .toList();
     _customerInsightsCache = _buildCustomerInsights(snapshots);
   }
@@ -572,8 +1062,12 @@ class SaleProvider with ChangeNotifier {
 
   VendaModel _saleModel(_SaleSnapshot snapshot) {
     final pending = snapshot.installments.any(
-      (installment) => installment.status != 'pago',
+      (installment) => installment.status == 'pendente',
     );
+    final resolvedStatus = snapshot.sale.status == 'cancelada' ||
+            snapshot.sale.status == 'com_troca'
+        ? snapshot.sale.status
+        : (pending ? 'pendente' : 'pago');
     return VendaModel(
       localId: snapshot.sale.id.toString(),
       id: snapshot.sale.supabaseId,
@@ -590,7 +1084,10 @@ class SaleProvider with ChangeNotifier {
       regraVersao: snapshot.sale.regraVersao,
       tipoPagamento: snapshot.sale.tipoPagamento,
       observacoes: snapshot.sale.observacoes,
-      status: pending ? 'pendente' : 'pago',
+      status: resolvedStatus,
+      editadaEm: snapshot.sale.editadaEm,
+      canceladaEm: snapshot.sale.canceladaEm,
+      motivoCancelamento: snapshot.sale.motivoCancelamento,
       legacyId: snapshot.sale.legacyId,
     );
   }
@@ -602,6 +1099,11 @@ class SaleProvider with ChangeNotifier {
       'data_venda': snapshot.sale.dataVenda.toIso8601String(),
       'valor_total': snapshot.sale.valorTotal,
       'tipo_pagamento': snapshot.sale.tipoPagamento,
+      'observacoes': snapshot.sale.observacoes,
+      'status': snapshot.sale.status,
+      'editada_em': snapshot.sale.editadaEm?.toIso8601String(),
+      'cancelada_em': snapshot.sale.canceladaEm?.toIso8601String(),
+      'motivo_cancelamento': snapshot.sale.motivoCancelamento,
       'legacy_id': snapshot.sale.legacyId,
       'clientes': {
         'local_id': snapshot.customer?.id.toString(),

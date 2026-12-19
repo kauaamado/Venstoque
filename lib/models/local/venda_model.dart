@@ -37,5 +37,9 @@ class VendaLocal {
   int? regraVersao;
   String tipoPagamento = '';
   String observacoes = '';
+  String status = 'concluida';
+  DateTime? editadaEm;
+  DateTime? canceladaEm;
+  String? motivoCancelamento;
   int? legacyId;
 }

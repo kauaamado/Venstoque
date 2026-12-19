@@ -170,6 +170,87 @@ class SyncMutationQueue {
     await isar.syncMutationLocals.put(mutation);
   }
 
+  static Future<void> queueSaleExchange({
+    required Isar isar,
+    required String tenantId,
+    required String operationId,
+    required int saleLocalId,
+    required String? saleRemoteId,
+    required List<Map<String, dynamic>> returnedItems,
+    required List<Map<String, dynamic>> newItems,
+    required String tipoAcerto,
+    String? formaPagamentoAcerto,
+    required String motivo,
+  }) async {
+    final mutation = SyncMutationLocal()
+      ..tenantId = tenantId
+      ..operationId = operationId
+      ..entity = 'troca_venda'
+      ..operation = 'exchange'
+      ..localId = saleLocalId
+      ..remoteId = saleRemoteId
+      ..payloadJson = jsonEncode(<String, dynamic>{
+        'returned_items': returnedItems,
+        'new_items': newItems,
+        'tipo_acerto': tipoAcerto,
+        if (formaPagamentoAcerto != null &&
+            formaPagamentoAcerto.trim().isNotEmpty)
+          'forma_pagamento_acerto': formaPagamentoAcerto.trim(),
+        'motivo': motivo.trim(),
+      });
+    await isar.syncMutationLocals.put(mutation);
+  }
+
+  static Future<void> queueSaleMetadataEdit({
+    required Isar isar,
+    required String tenantId,
+    required String operationId,
+    required int saleLocalId,
+    required String? saleRemoteId,
+    int? clienteLocalId,
+    String? clienteRemoteId,
+    String? tipoPagamento,
+    String? observacoes,
+    required String motivo,
+  }) async {
+    final mutation = SyncMutationLocal()
+      ..tenantId = tenantId
+      ..operationId = operationId
+      ..entity = 'venda_metadata'
+      ..operation = 'edit_metadata'
+      ..localId = saleLocalId
+      ..remoteId = saleRemoteId
+      ..payloadJson = jsonEncode(<String, dynamic>{
+        if (clienteLocalId != null) 'cliente_local_id': clienteLocalId,
+        if (clienteRemoteId != null) 'cliente_id': clienteRemoteId,
+        if (tipoPagamento != null) 'tipo_pagamento': tipoPagamento,
+        if (observacoes != null) 'observacoes': observacoes,
+        'motivo': motivo.trim(),
+      });
+    await isar.syncMutationLocals.put(mutation);
+  }
+
+  static Future<void> queueSaleCancel({
+    required Isar isar,
+    required String tenantId,
+    required String operationId,
+    required int saleLocalId,
+    required String? saleRemoteId,
+    required String motivo,
+  }) async {
+    final mutation = SyncMutationLocal()
+      ..tenantId = tenantId
+      ..operationId = operationId
+      ..entity = 'venda_cancel'
+      ..operation = 'cancel'
+      ..localId = saleLocalId
+      ..remoteId = saleRemoteId
+      ..payloadJson = jsonEncode(<String, dynamic>{
+        'motivo': motivo.trim(),
+      });
+    await isar.syncMutationLocals.put(mutation);
+  }
+
   static Future<void> _queue({
     required Isar isar,
     required String tenantId,

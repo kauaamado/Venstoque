@@ -15,7 +15,10 @@ class VendaModel {
     this.regraVersao,
     required this.tipoPagamento,
     this.observacoes = '',
-    this.status = 'pendente',
+    this.status = 'concluida',
+    this.editadaEm,
+    this.canceladaEm,
+    this.motivoCancelamento,
     this.legacyId,
   });
 
@@ -35,6 +38,9 @@ class VendaModel {
   final String tipoPagamento;
   final String observacoes;
   final String status;
+  final DateTime? editadaEm;
+  final DateTime? canceladaEm;
+  final String? motivoCancelamento;
   final int? legacyId;
 
   factory VendaModel.fromMap(Map<String, dynamic> map) {
@@ -58,7 +64,14 @@ class VendaModel {
       regraVersao: (map['regra_versao'] as num?)?.toInt(),
       tipoPagamento: map['tipo_pagamento']?.toString() ?? '',
       observacoes: map['observacoes']?.toString() ?? '',
-      status: map['status']?.toString() ?? 'pendente',
+      status: map['status']?.toString() ?? 'concluida',
+      editadaEm: map['editada_em'] == null
+          ? null
+          : DateTime.tryParse(map['editada_em'].toString()),
+      canceladaEm: map['cancelada_em'] == null
+          ? null
+          : DateTime.tryParse(map['cancelada_em'].toString()),
+      motivoCancelamento: map['motivo_cancelamento']?.toString(),
       legacyId: (map['legacy_id'] as num?)?.toInt(),
     );
   }
@@ -80,6 +93,10 @@ class VendaModel {
       if (regraVersao != null) 'regra_versao': regraVersao,
       'tipo_pagamento': tipoPagamento,
       'observacoes': observacoes,
+      'status': status,
+      if (editadaEm != null) 'editada_em': editadaEm!.toIso8601String(),
+      if (canceladaEm != null) 'cancelada_em': canceladaEm!.toIso8601String(),
+      if (motivoCancelamento != null) 'motivo_cancelamento': motivoCancelamento,
       'legacy_id': legacyId,
     };
   }

@@ -29,6 +29,9 @@ OutboxPartition partitionOutbox(List<SyncMutationLocal> mutations) {
           (mutation) =>
               mutation.entity != 'estoque' &&
               mutation.entity != 'venda_graph' &&
+              mutation.entity != 'troca_venda' &&
+              mutation.entity != 'venda_metadata' &&
+              mutation.entity != 'venda_cancel' &&
               !CatalogoTipo.isCatalogEntity(mutation.entity),
         )
         .toList(),
