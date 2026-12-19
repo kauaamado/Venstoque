@@ -296,6 +296,69 @@ void main() {
     expect(payload['anunciado_fb'], isTrue);
     expect(payload['anunciado_olx'], isTrue);
   });
+
+  test('registerEntry envia delta com tipo, custo e motivo para o ledger',
+      () async {
+    final remoteProduct = ProdutoLocal()
+      ..empresaId = empresaId
+      ..supabaseId = 'prod-remote-1'
+      ..nome = 'Relógio'
+      ..categoria = 'Acessórios'
+      ..fornecedor = 'F1'
+      ..precoCusto = 10.0
+      ..valorVenda = 30.0
+      ..quantidadeEstoque = 1;
+    await isar.writeTxn(() => isar.produtoLocals.put(remoteProduct));
+
+    final entry = EstoqueModel(
+      produtoId: remoteProduct.id.toString(),
+      quantidade: 2,
+      custoUnitario: 10.01,
+      fornecedor: 'F1',
+      complemento: 'Compra nota 123',
+      novoValorVenda: 35.0,
+    );
+
+    await provider.registerEntry(entry, 35.0);
+
+    final stored = await isar.produtoLocals.get(remoteProduct.id);
+    // (1 * 1000 + 2 * 1001) / 3 = 1000.666... -> 1001 centavos = 10.01
+    expect(stored!.precoCusto, 10.01);
+    expect(stored.quantidadeEstoque, 3);
+
+    final mutations = await isar.syncMutationLocals
+        .filter()
+        .entityEqualTo('estoque')
+        .findAll();
+    expect(mutations, hasLength(1));
+    final payload =
+        jsonDecode(mutations.single.payloadJson) as Map<String, dynamic>;
+    expect(payload['tipo'], 'entrada_compra');
+    expect(payload['quantidade_delta'], 2);
+    expect(payload['custo_unitario_entrada'], 10.01);
+    expect(payload['motivo'], 'Compra nota 123');
+  });
+
+  test('deleteProduct preenche excluidoEm ao desativar produto vendido',
+      () async {
+    final linked = ProdutoLocal()
+      ..empresaId = empresaId
+      ..nome = 'Vendido';
+    final item = ItemVendaLocal()..quantidade = 1;
+    item.produto.value = linked;
+
+    await isar.writeTxn(() async {
+      await isar.produtoLocals.put(linked);
+      await isar.itemVendaLocals.put(item);
+      await item.produto.save();
+    });
+
+    final result = await provider.deleteProduct(linked.id.toString());
+    expect(result, ProductDeleteResult.deactivated);
+    final stored = await isar.produtoLocals.get(linked.id);
+    expect(stored!.ativo, isFalse);
+    expect(stored.excluidoEm, isNotNull);
+  });
 }
 
 Future<void> _waitUntil(bool Function() condition) async {

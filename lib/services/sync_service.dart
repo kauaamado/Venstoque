@@ -745,6 +745,13 @@ class SyncService implements SyncGateway {
           'p_legacy_id': sale.legacyId,
           'p_itens': itemPayload,
           'p_parcelas': parcelPayload,
+          if (sale.valorBruto != null) 'p_valor_bruto': sale.valorBruto,
+          'p_taxa_meio_pagamento': sale.taxaMeioPagamento,
+          if (sale.valorLiquidoRepasse != null)
+            'p_valor_liquido_repasse': sale.valorLiquidoRepasse,
+          if (sale.dataPrevistaRepasse != null)
+            'p_data_prevista_repasse': _civilDate(sale.dataPrevistaRepasse!),
+          if (sale.regraVersao != null) 'p_regra_versao': sale.regraVersao,
         });
         if (response is! Map) {
           throw StateError('Resposta inválida do grafo de venda.');
@@ -1149,15 +1156,30 @@ class SyncService implements SyncGateway {
           ..categoria = _asString(row['categoria'])
           ..fornecedor = _asString(row['fornecedor'])
           ..cor = _asNullableString(row['cor'])
+          ..modelo = _asNullableString(row['modelo'])
+          ..sku = _asNullableString(row['sku'])
+          ..codigoBarras = _asNullableString(row['codigo_barras'])
+          ..produtoPaiId = _asNullableString(row['produto_pai_id'])
+          ..slug = _asNullableString(row['slug'])
           ..precoCusto = _asDouble(row['preco_custo'])
           ..valorVenda = _asDouble(row['valor_venda'])
+          ..precoAvista = _asNullableDouble(row['preco_avista'])
+          ..precoPromocional = _asNullableDouble(row['preco_promocional'])
+          ..promocaoAte = _asNullableDate(row['promocao_ate'])
           ..quantidadeEstoque = _asInt(row['quantidade_estoque'])
+          ..estoqueMinimo = _asInt(row['estoque_minimo'])
+          ..estoqueReservado = _asInt(row['estoque_reservado'])
+          ..estoqueEncomendado = _asInt(row['estoque_encomendado'])
+          ..previsaoEntregaEm = _asNullableDate(row['previsao_entrega_em'])
           ..ativo = _asBool(row['ativo'], fallback: true)
           ..imagemUrl = _asNullableString(row['imagem_url'])
           ..fotos = fotosList
           ..descricao = _asNullableString(row['descricao'])
           ..anunciadoFb = _asBool(row['anunciado_fb'], fallback: false)
           ..anunciadoOlx = _asBool(row['anunciado_olx'], fallback: false)
+          ..anunciadoFbEm = _asNullableDate(row['anunciado_fb_em'])
+          ..anunciadoOlxEm = _asNullableDate(row['anunciado_olx_em'])
+          ..excluidoEm = _asNullableDate(row['excluido_em'])
           ..syncPending = false
           ..pendingDelete = false;
         toSave.add(produto);
@@ -1220,8 +1242,14 @@ class SyncService implements SyncGateway {
           ..rowVersion = _asInt(row['row_version'], fallback: 1)
           ..dataVenda = _requiredDate(row, 'data_venda')
           ..valorTotal = _asDouble(row['valor_total'])
+          ..valorBruto = _asNullableDouble(row['valor_bruto'])
           ..valorEntrada = _asDouble(row['valor_entrada'])
           ..desconto = _asDouble(row['desconto'])
+          ..taxaMeioPagamento = _asDouble(row['taxa_meio_pagamento'])
+          ..valorLiquidoRepasse =
+              _asNullableDouble(row['valor_liquido_repasse'])
+          ..dataPrevistaRepasse = _asNullableDate(row['data_prevista_repasse'])
+          ..regraVersao = _asNullableInt(row['regra_versao'])
           ..tipoPagamento = _asString(row['tipo_pagamento'])
           ..observacoes = _asString(row['observacoes'])
           ..legacyId = _asNullableInt(row['legacy_id'])
@@ -1298,7 +1326,9 @@ class SyncService implements SyncGateway {
           ..rowVersion = _asInt(row['row_version'], fallback: 1)
           ..quantidade = _asInt(row['quantidade'])
           ..precoUnitario = _asDouble(row['preco_unitario'])
-          ..custoUnitario = _asDouble(row['custo_unitario']);
+          ..custoUnitario = _asDouble(row['custo_unitario'])
+          ..custoUnitarioSnapshot =
+              _asNullableDouble(row['custo_unitario_snapshot']);
         item.venda.value = venda;
         item.produto.value = produto;
         toSave.add(item);
@@ -1782,6 +1812,12 @@ class SyncService implements SyncGateway {
   String? _asNullableString(dynamic value) {
     final text = value?.toString().trim();
     return (text == null || text.isEmpty) ? null : text;
+  }
+
+  double? _asNullableDouble(dynamic value) {
+    if (value == null) return null;
+    if (value is num) return value.toDouble();
+    return double.tryParse(value.toString());
   }
 
   double _asDouble(dynamic value) =>

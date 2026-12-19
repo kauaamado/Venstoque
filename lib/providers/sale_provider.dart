@@ -16,6 +16,7 @@ import '../models/parcela_model.dart';
 import '../models/produto_model.dart';
 import '../models/venda_model.dart';
 import '../models/local/sync_state_model.dart';
+import '../utils/money_cents.dart';
 
 class SaleProvider with ChangeNotifier {
   SaleProvider(this._isar, {required String empresaId})
@@ -85,10 +86,12 @@ class SaleProvider with ChangeNotifier {
   List<Map<String, dynamic>> get customerHistory =>
       List.unmodifiable(_customerHistory);
 
-  double get total => _cart.fold(
-        0,
-        (sum, item) => sum + item.subtotal,
+  MoneyCents get totalCents => _cart.fold(
+        MoneyCents.zero,
+        (sum, item) => sum + item.subtotalCents,
       );
+
+  double get total => totalCents.toDouble();
 
   void setCustomer(ClienteModel customer) {
     _selectedCustomer = customer;
@@ -156,7 +159,15 @@ class SaleProvider with ChangeNotifier {
     }
   }
 
-  Future<void> finalizeSale(List<ParcelaModel>? installments) async {
+  Future<void> finalizeSale(
+    List<ParcelaModel>? installments, {
+    double? valorBruto,
+    double desconto = 0,
+    double taxaMeioPagamento = 0,
+    DateTime? dataPrevistaRepasse,
+    int? regraVersao,
+    bool allowNegativeStock = false,
+  }) async {
     final customer = _selectedCustomer;
     if (customer == null || _cart.isEmpty) {
       throw StateError('Selecione um cliente e adicione produtos à venda.');
@@ -164,7 +175,16 @@ class SaleProvider with ChangeNotifier {
 
     final customerId = _requiredLocalId(customer.localId, 'clienteLocalId');
     final items = List<ItemVendaModel>.from(_cart);
-    final saleTotal = total;
+    final itemsGrossCents = totalCents;
+    final grossCents = valorBruto == null
+        ? itemsGrossCents
+        : MoneyCents.fromDouble(valorBruto);
+    final discountCents = MoneyCents.fromDouble(desconto);
+    final saleTotalCents = MoneyCents(
+      (grossCents.cents - discountCents.cents).clamp(0, grossCents.cents),
+    );
+    final feeCents = MoneyCents.fromDouble(taxaMeioPagamento);
+    final netPayoutCents = saleTotalCents - feeCents;
     final paymentType = _paymentType;
     final saleDate = DateTime.now();
 
@@ -185,9 +205,15 @@ class SaleProvider with ChangeNotifier {
           ..syncOperationId = const Uuid().v4()
           ..syncPending = true
           ..dataVenda = saleDate
-          ..valorTotal = saleTotal
-          ..valorEntrada = paymentType == 'a_vista' ? saleTotal : 0
-          ..desconto = 0
+          ..valorTotal = saleTotalCents.toDouble()
+          ..valorBruto = grossCents.toDouble()
+          ..valorEntrada =
+              paymentType == 'a_vista' ? saleTotalCents.toDouble() : 0
+          ..desconto = discountCents.toDouble()
+          ..taxaMeioPagamento = feeCents.toDouble()
+          ..valorLiquidoRepasse = netPayoutCents.toDouble()
+          ..dataPrevistaRepasse = dataPrevistaRepasse
+          ..regraVersao = regraVersao
           ..tipoPagamento = paymentType
           ..observacoes = '';
         sale.cliente.value = localCustomer;
@@ -214,10 +240,13 @@ class SaleProvider with ChangeNotifier {
               !product.ativo) {
             throw StateError('Produto local indisponível para esta empresa.');
           }
-          if (product.quantidadeEstoque < cartItem.quantidade) {
+          if (!allowNegativeStock &&
+              product.quantidadeEstoque < cartItem.quantidade) {
             throw StateError('Estoque insuficiente para ${product.nome}.');
           }
 
+          final frozenCost =
+              MoneyCents.fromDouble(product.precoCusto).toDouble();
           product
             ..quantidadeEstoque -= cartItem.quantidade
             ..syncRevision = product.syncRevision + 1
@@ -230,8 +259,10 @@ class SaleProvider with ChangeNotifier {
             ..vendaLocalId = sale.id
             ..produtoLocalId = product.id
             ..quantidade = cartItem.quantidade
-            ..precoUnitario = cartItem.precoUnitario
-            ..custoUnitario = cartItem.custoUnitario;
+            ..precoUnitario =
+                MoneyCents.fromDouble(cartItem.precoUnitario).toDouble()
+            ..custoUnitario = frozenCost
+            ..custoUnitarioSnapshot = frozenCost;
           item
             ..venda.value = sale
             ..produto.value = product;
@@ -550,8 +581,13 @@ class SaleProvider with ChangeNotifier {
       clienteNome: snapshot.customer?.nome,
       dataVenda: snapshot.sale.dataVenda,
       valorTotal: snapshot.sale.valorTotal,
+      valorBruto: snapshot.sale.valorBruto,
       valorEntrada: snapshot.sale.valorEntrada,
       desconto: snapshot.sale.desconto,
+      taxaMeioPagamento: snapshot.sale.taxaMeioPagamento,
+      valorLiquidoRepasse: snapshot.sale.valorLiquidoRepasse,
+      dataPrevistaRepasse: snapshot.sale.dataPrevistaRepasse,
+      regraVersao: snapshot.sale.regraVersao,
       tipoPagamento: snapshot.sale.tipoPagamento,
       observacoes: snapshot.sale.observacoes,
       status: pending ? 'pendente' : 'pago',
@@ -584,6 +620,8 @@ class SaleProvider with ChangeNotifier {
       'quantidade': snapshot.item.quantidade,
       'preco_unitario': snapshot.item.precoUnitario,
       'custo_unitario': snapshot.item.custoUnitario,
+      if (snapshot.item.custoUnitarioSnapshot != null)
+        'custo_unitario_snapshot': snapshot.item.custoUnitarioSnapshot,
       'produtos': {
         'local_id': snapshot.product?.id.toString(),
         'nome': snapshot.product?.nome ?? 'Produto excluído',

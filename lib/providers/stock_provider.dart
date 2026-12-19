@@ -8,6 +8,7 @@ import '../models/local/item_venda_model.dart';
 import '../models/local/produto_model.dart';
 import '../models/produto_model.dart';
 import '../services/sync_mutation_queue.dart';
+import '../utils/money_cents.dart';
 
 enum ProductDeleteResult { deleted, deactivated }
 
@@ -105,19 +106,23 @@ class StockProvider with ChangeNotifier {
         }
 
         final int oldStock = current.quantidadeEstoque;
-        final double oldCost = current.precoCusto;
+        final MoneyCents oldCost = MoneyCents.fromDouble(current.precoCusto);
         final int entryQty = entry.quantidade;
-        final double entryCost = entry.custoUnitario;
+        final MoneyCents entryCost = MoneyCents.fromDouble(entry.custoUnitario);
+        final MoneyCents newPriceCents = MoneyCents.fromDouble(newPrice);
 
         final int updatedStock = oldStock + entryQty;
-        final double updatedCost = (oldStock > 0 && updatedStock > 0)
-            ? ((oldStock * oldCost) + (entryQty * entryCost)) / updatedStock
-            : entryCost;
+        final MoneyCents updatedCost = MoneyCents.weightedAverageCostCents(
+          oldQty: oldStock,
+          oldCost: oldCost,
+          entryQty: entryQty,
+          entryCost: entryCost,
+        );
 
         current
           ..quantidadeEstoque = updatedStock
-          ..precoCusto = updatedCost
-          ..valorVenda = newPrice
+          ..precoCusto = updatedCost.toDouble()
+          ..valorVenda = newPriceCents.toDouble()
           ..fornecedor = entry.fornecedor.trim()
           ..syncRevision = current.syncRevision + 1
           ..syncPending = current.supabaseId != null;
@@ -130,6 +135,11 @@ class StockProvider with ChangeNotifier {
             tenantId: _empresaId,
             produto: current,
             delta: entry.quantidade,
+            tipo: 'entrada_compra',
+            custoUnitarioEntrada: entryCost.toDouble(),
+            motivo: entry.complemento.trim().isEmpty
+                ? 'Entrada de estoque'
+                : entry.complemento.trim(),
           );
           await SyncMutationQueue.queueProduto(
             _isar,
@@ -161,6 +171,7 @@ class StockProvider with ChangeNotifier {
         if (linkedItems > 0) {
           current
             ..ativo = false
+            ..excluidoEm = current.excluidoEm ?? DateTime.now()
             ..syncRevision = current.syncRevision + 1
             ..syncPending = current.supabaseId != null;
           await _isar.produtoLocals.put(current);
@@ -169,6 +180,7 @@ class StockProvider with ChangeNotifier {
         } else if (current.supabaseId != null) {
           current
             ..ativo = false
+            ..excluidoEm = current.excluidoEm ?? DateTime.now()
             ..pendingDelete = true
             ..syncRevision = current.syncRevision + 1
             ..syncPending = false;
@@ -237,40 +249,72 @@ class StockProvider with ChangeNotifier {
       categoria: product.categoria,
       fornecedor: product.fornecedor,
       cor: product.cor,
+      modelo: product.modelo,
+      sku: product.sku,
+      codigoBarras: product.codigoBarras,
+      produtoPaiId: product.produtoPaiId,
+      slug: product.slug,
       precoCusto: product.precoCusto,
       valorVenda: product.valorVenda,
+      precoAvista: product.precoAvista,
+      precoPromocional: product.precoPromocional,
+      promocaoAte: product.promocaoAte,
       quantidadeEstoque: product.quantidadeEstoque,
+      estoqueMinimo: product.estoqueMinimo,
+      estoqueReservado: product.estoqueReservado,
+      estoqueEncomendado: product.estoqueEncomendado,
+      previsaoEntregaEm: product.previsaoEntregaEm,
       ativo: product.ativo,
       imagemUrl: product.imagemUrl,
       fotos: List<String>.unmodifiable(product.fotos),
       descricao: product.descricao,
       anunciadoFb: product.anunciadoFb,
       anunciadoOlx: product.anunciadoOlx,
+      anunciadoFbEm: product.anunciadoFbEm,
+      anunciadoOlxEm: product.anunciadoOlxEm,
+      excluidoEm: product.excluidoEm,
     );
   }
 
   void _applyModel(ProdutoLocal local, ProdutoModel product) {
-    final corTrimmed = product.cor?.trim();
-    final imagemTrimmed = product.imagemUrl?.trim();
-    final descricaoTrimmed = product.descricao?.trim();
+    String? nullIfBlank(String? value) {
+      final trimmed = value?.trim();
+      return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+    }
+
     local
       ..nome = product.nome.trim()
       ..categoria = product.categoria.trim()
       ..fornecedor = product.fornecedor.trim()
-      ..cor = (corTrimmed == null || corTrimmed.isEmpty) ? null : corTrimmed
-      ..precoCusto = product.precoCusto
-      ..valorVenda = product.valorVenda
+      ..cor = nullIfBlank(product.cor)
+      ..modelo = nullIfBlank(product.modelo)
+      ..sku = nullIfBlank(product.sku)
+      ..codigoBarras = nullIfBlank(product.codigoBarras)
+      ..produtoPaiId = nullIfBlank(product.produtoPaiId)
+      ..slug = nullIfBlank(product.slug)
+      ..precoCusto = MoneyCents.fromDouble(product.precoCusto).toDouble()
+      ..valorVenda = MoneyCents.fromDouble(product.valorVenda).toDouble()
+      ..precoAvista = product.precoAvista == null
+          ? null
+          : MoneyCents.fromDouble(product.precoAvista!).toDouble()
+      ..precoPromocional = product.precoPromocional == null
+          ? null
+          : MoneyCents.fromDouble(product.precoPromocional!).toDouble()
+      ..promocaoAte = product.promocaoAte
       ..quantidadeEstoque = product.quantidadeEstoque
+      ..estoqueMinimo = product.estoqueMinimo
+      ..estoqueReservado = product.estoqueReservado
+      ..estoqueEncomendado = product.estoqueEncomendado
+      ..previsaoEntregaEm = product.previsaoEntregaEm
       ..ativo = product.ativo
-      ..imagemUrl = (imagemTrimmed == null || imagemTrimmed.isEmpty)
-          ? null
-          : imagemTrimmed
+      ..imagemUrl = nullIfBlank(product.imagemUrl)
       ..fotos = List<String>.from(product.fotos)
-      ..descricao = (descricaoTrimmed == null || descricaoTrimmed.isEmpty)
-          ? null
-          : descricaoTrimmed
+      ..descricao = nullIfBlank(product.descricao)
       ..anunciadoFb = product.anunciadoFb
-      ..anunciadoOlx = product.anunciadoOlx;
+      ..anunciadoOlx = product.anunciadoOlx
+      ..anunciadoFbEm = product.anunciadoFbEm
+      ..anunciadoOlxEm = product.anunciadoOlxEm
+      ..excluidoEm = product.excluidoEm;
   }
 
   int _requiredLocalId(String? value) {

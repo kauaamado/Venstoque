@@ -27,38 +27,43 @@ const ItemVendaLocalSchema = CollectionSchema(
       name: r'custoUnitario',
       type: IsarType.double,
     ),
-    r'empresaId': PropertySchema(
+    r'custoUnitarioSnapshot': PropertySchema(
       id: 2,
+      name: r'custoUnitarioSnapshot',
+      type: IsarType.double,
+    ),
+    r'empresaId': PropertySchema(
+      id: 3,
       name: r'empresaId',
       type: IsarType.string,
     ),
     r'precoUnitario': PropertySchema(
-      id: 3,
+      id: 4,
       name: r'precoUnitario',
       type: IsarType.double,
     ),
     r'produtoLocalId': PropertySchema(
-      id: 4,
+      id: 5,
       name: r'produtoLocalId',
       type: IsarType.long,
     ),
     r'quantidade': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'quantidade',
       type: IsarType.long,
     ),
     r'rowVersion': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'rowVersion',
       type: IsarType.long,
     ),
     r'supabaseId': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'supabaseId',
       type: IsarType.string,
     ),
     r'vendaLocalId': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'vendaLocalId',
       type: IsarType.long,
     )
@@ -172,13 +177,14 @@ void _itemVendaLocalSerialize(
 ) {
   writer.writeLong(offsets[0], object.bootstrapGeneration);
   writer.writeDouble(offsets[1], object.custoUnitario);
-  writer.writeString(offsets[2], object.empresaId);
-  writer.writeDouble(offsets[3], object.precoUnitario);
-  writer.writeLong(offsets[4], object.produtoLocalId);
-  writer.writeLong(offsets[5], object.quantidade);
-  writer.writeLong(offsets[6], object.rowVersion);
-  writer.writeString(offsets[7], object.supabaseId);
-  writer.writeLong(offsets[8], object.vendaLocalId);
+  writer.writeDouble(offsets[2], object.custoUnitarioSnapshot);
+  writer.writeString(offsets[3], object.empresaId);
+  writer.writeDouble(offsets[4], object.precoUnitario);
+  writer.writeLong(offsets[5], object.produtoLocalId);
+  writer.writeLong(offsets[6], object.quantidade);
+  writer.writeLong(offsets[7], object.rowVersion);
+  writer.writeString(offsets[8], object.supabaseId);
+  writer.writeLong(offsets[9], object.vendaLocalId);
 }
 
 ItemVendaLocal _itemVendaLocalDeserialize(
@@ -190,14 +196,15 @@ ItemVendaLocal _itemVendaLocalDeserialize(
   final object = ItemVendaLocal();
   object.bootstrapGeneration = reader.readLong(offsets[0]);
   object.custoUnitario = reader.readDouble(offsets[1]);
-  object.empresaId = reader.readStringOrNull(offsets[2]);
+  object.custoUnitarioSnapshot = reader.readDoubleOrNull(offsets[2]);
+  object.empresaId = reader.readStringOrNull(offsets[3]);
   object.id = id;
-  object.precoUnitario = reader.readDouble(offsets[3]);
-  object.produtoLocalId = reader.readLongOrNull(offsets[4]);
-  object.quantidade = reader.readLong(offsets[5]);
-  object.rowVersion = reader.readLong(offsets[6]);
-  object.supabaseId = reader.readStringOrNull(offsets[7]);
-  object.vendaLocalId = reader.readLongOrNull(offsets[8]);
+  object.precoUnitario = reader.readDouble(offsets[4]);
+  object.produtoLocalId = reader.readLongOrNull(offsets[5]);
+  object.quantidade = reader.readLong(offsets[6]);
+  object.rowVersion = reader.readLong(offsets[7]);
+  object.supabaseId = reader.readStringOrNull(offsets[8]);
+  object.vendaLocalId = reader.readLongOrNull(offsets[9]);
   return object;
 }
 
@@ -213,18 +220,20 @@ P _itemVendaLocalDeserializeProp<P>(
     case 1:
       return (reader.readDouble(offset)) as P;
     case 2:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readDoubleOrNull(offset)) as P;
     case 3:
-      return (reader.readDouble(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 4:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readDouble(offset)) as P;
     case 5:
-      return (reader.readLong(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 6:
       return (reader.readLong(offset)) as P;
     case 7:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 8:
+      return (reader.readStringOrNull(offset)) as P;
+    case 9:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -824,6 +833,90 @@ extension ItemVendaLocalQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.between(
         property: r'custoUnitario',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        epsilon: epsilon,
+      ));
+    });
+  }
+
+  QueryBuilder<ItemVendaLocal, ItemVendaLocal, QAfterFilterCondition>
+      custoUnitarioSnapshotIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'custoUnitarioSnapshot',
+      ));
+    });
+  }
+
+  QueryBuilder<ItemVendaLocal, ItemVendaLocal, QAfterFilterCondition>
+      custoUnitarioSnapshotIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'custoUnitarioSnapshot',
+      ));
+    });
+  }
+
+  QueryBuilder<ItemVendaLocal, ItemVendaLocal, QAfterFilterCondition>
+      custoUnitarioSnapshotEqualTo(
+    double? value, {
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'custoUnitarioSnapshot',
+        value: value,
+        epsilon: epsilon,
+      ));
+    });
+  }
+
+  QueryBuilder<ItemVendaLocal, ItemVendaLocal, QAfterFilterCondition>
+      custoUnitarioSnapshotGreaterThan(
+    double? value, {
+    bool include = false,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'custoUnitarioSnapshot',
+        value: value,
+        epsilon: epsilon,
+      ));
+    });
+  }
+
+  QueryBuilder<ItemVendaLocal, ItemVendaLocal, QAfterFilterCondition>
+      custoUnitarioSnapshotLessThan(
+    double? value, {
+    bool include = false,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'custoUnitarioSnapshot',
+        value: value,
+        epsilon: epsilon,
+      ));
+    });
+  }
+
+  QueryBuilder<ItemVendaLocal, ItemVendaLocal, QAfterFilterCondition>
+      custoUnitarioSnapshotBetween(
+    double? lower,
+    double? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'custoUnitarioSnapshot',
         lower: lower,
         includeLower: includeLower,
         upper: upper,
@@ -1587,6 +1680,20 @@ extension ItemVendaLocalQuerySortBy
     });
   }
 
+  QueryBuilder<ItemVendaLocal, ItemVendaLocal, QAfterSortBy>
+      sortByCustoUnitarioSnapshot() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'custoUnitarioSnapshot', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ItemVendaLocal, ItemVendaLocal, QAfterSortBy>
+      sortByCustoUnitarioSnapshotDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'custoUnitarioSnapshot', Sort.desc);
+    });
+  }
+
   QueryBuilder<ItemVendaLocal, ItemVendaLocal, QAfterSortBy> sortByEmpresaId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'empresaId', Sort.asc);
@@ -1712,6 +1819,20 @@ extension ItemVendaLocalQuerySortThenBy
       thenByCustoUnitarioDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'custoUnitario', Sort.desc);
+    });
+  }
+
+  QueryBuilder<ItemVendaLocal, ItemVendaLocal, QAfterSortBy>
+      thenByCustoUnitarioSnapshot() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'custoUnitarioSnapshot', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ItemVendaLocal, ItemVendaLocal, QAfterSortBy>
+      thenByCustoUnitarioSnapshotDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'custoUnitarioSnapshot', Sort.desc);
     });
   }
 
@@ -1841,6 +1962,13 @@ extension ItemVendaLocalQueryWhereDistinct
     });
   }
 
+  QueryBuilder<ItemVendaLocal, ItemVendaLocal, QDistinct>
+      distinctByCustoUnitarioSnapshot() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'custoUnitarioSnapshot');
+    });
+  }
+
   QueryBuilder<ItemVendaLocal, ItemVendaLocal, QDistinct> distinctByEmpresaId(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
@@ -1910,6 +2038,13 @@ extension ItemVendaLocalQueryProperty
       custoUnitarioProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'custoUnitario');
+    });
+  }
+
+  QueryBuilder<ItemVendaLocal, double?, QQueryOperations>
+      custoUnitarioSnapshotProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'custoUnitarioSnapshot');
     });
   }
 

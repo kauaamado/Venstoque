@@ -7,6 +7,8 @@ import '../../providers/sync_controller.dart';
 import '../../utils/collection_message.dart';
 import '../../utils/constants.dart';
 import '../../utils/formatters.dart';
+import '../../utils/money_cents.dart';
+import '../../utils/pricing_rules.dart';
 import '../../utils/sync_feedback.dart';
 import '../../widgets/custom_search_bar.dart';
 import '../../widgets/sync_status_button.dart';
@@ -170,7 +172,14 @@ class _ReceivablesScreenState extends State<ReceivablesScreen> {
         : 'Cliente não informado';
     final productNames = _productNames(item);
     final dueDate = DateTime.parse(item['data_vencimento'].toString());
-    final value = (item['valor'] as num?)?.toDouble() ?? 0;
+    final valueCents =
+        MoneyCents.fromDouble((item['valor'] as num?)?.toDouble() ?? 0);
+    final value = valueCents.toDouble();
+    final penaltyCents = InstallmentPenaltyCalculator.calculateLatePenalty(
+      principal: valueCents,
+      dueDate: dueDate,
+      referenceDate: DateTime.now(),
+    );
 
     return Container(
       decoration: BoxDecoration(
@@ -217,6 +226,12 @@ class _ReceivablesScreenState extends State<ReceivablesScreen> {
                 'Vence em: ${AppFormatters.formatDate(dueDate)}',
                 style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
               ),
+              if (penaltyCents.cents > 0)
+                Text(
+                  'Multa máx. CDC (2%): ${AppFormatters.formatCurrency(penaltyCents.toDouble())}',
+                  style:
+                      const TextStyle(color: AppColors.warning, fontSize: 12),
+                ),
             ],
           ),
         ),
@@ -381,6 +396,7 @@ class _ReceivablesScreenState extends State<ReceivablesScreen> {
 
   void _showPartialPaymentDialog(String installmentId, double totalValue) {
     final controller = TextEditingController();
+    final totalCents = MoneyCents.fromDouble(totalValue);
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -397,15 +413,13 @@ class _ReceivablesScreenState extends State<ReceivablesScreen> {
           ),
           FilledButton(
             onPressed: () {
-              final paid = double.tryParse(
-                controller.text.replaceAll(',', '.'),
-              );
-              if (paid == null || paid <= 0) return;
+              final paidCents = MoneyCents.tryParseReais(controller.text);
+              if (paidCents == null || paidCents.cents <= 0) return;
               Navigator.pop(dialogContext);
-              if (paid >= totalValue) {
+              if (paidCents.cents >= totalCents.cents) {
                 _settleInstallment(installmentId);
               } else {
-                _payPartial(installmentId, totalValue - paid);
+                _payPartial(installmentId, (totalCents - paidCents).toDouble());
               }
             },
             child: const Text('Confirmar'),

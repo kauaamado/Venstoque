@@ -29,4 +29,5 @@ class ItemVendaLocal {
   int quantidade = 0;
   double precoUnitario = 0;
   double custoUnitario = 0;
+  double? custoUnitarioSnapshot;
 }

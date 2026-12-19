@@ -1,3 +1,5 @@
+import '../utils/money_cents.dart';
+
 class ItemVendaModel {
   ItemVendaModel({
     this.localId,
@@ -8,6 +10,7 @@ class ItemVendaModel {
     required this.quantidade,
     required this.precoUnitario,
     required this.custoUnitario,
+    this.custoUnitarioSnapshot,
   });
 
   final String? localId;
@@ -18,8 +21,12 @@ class ItemVendaModel {
   int quantidade;
   final double precoUnitario;
   final double custoUnitario;
+  final double? custoUnitarioSnapshot;
 
-  double get subtotal => quantidade * precoUnitario;
+  MoneyCents get subtotalCents =>
+      MoneyCents.fromDouble(precoUnitario).multiplyQuantity(quantidade);
+
+  double get subtotal => subtotalCents.toDouble();
 
   factory ItemVendaModel.fromMap(Map<String, dynamic> map) {
     return ItemVendaModel(
@@ -33,6 +40,8 @@ class ItemVendaModel {
       quantidade: (map['quantidade'] as num?)?.toInt() ?? 0,
       precoUnitario: (map['preco_unitario'] as num?)?.toDouble() ?? 0,
       custoUnitario: (map['custo_unitario'] as num?)?.toDouble() ?? 0,
+      custoUnitarioSnapshot:
+          (map['custo_unitario_snapshot'] as num?)?.toDouble(),
     );
   }
 
@@ -43,6 +52,8 @@ class ItemVendaModel {
       'quantidade': quantidade,
       'preco_unitario': precoUnitario,
       'custo_unitario': custoUnitario,
+      if (custoUnitarioSnapshot != null)
+        'custo_unitario_snapshot': custoUnitarioSnapshot,
     };
   }
 }

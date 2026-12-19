@@ -414,7 +414,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
       }
 
       List<ParcelaModel> parcelas = [];
-      double valorDaParcela = saleProvider.total / parcelasCount;
+      final installmentsCents =
+          saleProvider.totalCents.splitInstallments(parcelasCount);
 
       for (int i = 1; i <= parcelasCount; i++) {
         DateTime dataVenc = DateTime(
@@ -423,7 +424,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         parcelas.add(ParcelaModel(
           vendaId: '',
           numeroParcela: i,
-          valor: valorDaParcela,
+          valor: installmentsCents[i - 1].toDouble(),
           dataVencimento: dataVenc,
           status: 'pendente',
         ));

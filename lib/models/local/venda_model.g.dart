@@ -27,68 +27,93 @@ const VendaLocalSchema = CollectionSchema(
       name: r'clienteLocalId',
       type: IsarType.string,
     ),
-    r'dataVenda': PropertySchema(
+    r'dataPrevistaRepasse': PropertySchema(
       id: 2,
+      name: r'dataPrevistaRepasse',
+      type: IsarType.dateTime,
+    ),
+    r'dataVenda': PropertySchema(
+      id: 3,
       name: r'dataVenda',
       type: IsarType.dateTime,
     ),
     r'desconto': PropertySchema(
-      id: 3,
+      id: 4,
       name: r'desconto',
       type: IsarType.double,
     ),
     r'empresaId': PropertySchema(
-      id: 4,
+      id: 5,
       name: r'empresaId',
       type: IsarType.string,
     ),
     r'legacyId': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'legacyId',
       type: IsarType.long,
     ),
     r'observacoes': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'observacoes',
       type: IsarType.string,
     ),
+    r'regraVersao': PropertySchema(
+      id: 8,
+      name: r'regraVersao',
+      type: IsarType.long,
+    ),
     r'rowVersion': PropertySchema(
-      id: 7,
+      id: 9,
       name: r'rowVersion',
       type: IsarType.long,
     ),
     r'supabaseId': PropertySchema(
-      id: 8,
+      id: 10,
       name: r'supabaseId',
       type: IsarType.string,
     ),
     r'syncOperationId': PropertySchema(
-      id: 9,
+      id: 11,
       name: r'syncOperationId',
       type: IsarType.string,
     ),
     r'syncPending': PropertySchema(
-      id: 10,
+      id: 12,
       name: r'syncPending',
       type: IsarType.bool,
     ),
     r'syncRevision': PropertySchema(
-      id: 11,
+      id: 13,
       name: r'syncRevision',
       type: IsarType.long,
     ),
+    r'taxaMeioPagamento': PropertySchema(
+      id: 14,
+      name: r'taxaMeioPagamento',
+      type: IsarType.double,
+    ),
     r'tipoPagamento': PropertySchema(
-      id: 12,
+      id: 15,
       name: r'tipoPagamento',
       type: IsarType.string,
     ),
+    r'valorBruto': PropertySchema(
+      id: 16,
+      name: r'valorBruto',
+      type: IsarType.double,
+    ),
     r'valorEntrada': PropertySchema(
-      id: 13,
+      id: 17,
       name: r'valorEntrada',
       type: IsarType.double,
     ),
+    r'valorLiquidoRepasse': PropertySchema(
+      id: 18,
+      name: r'valorLiquidoRepasse',
+      type: IsarType.double,
+    ),
     r'valorTotal': PropertySchema(
-      id: 14,
+      id: 19,
       name: r'valorTotal',
       type: IsarType.double,
     )
@@ -210,19 +235,24 @@ void _vendaLocalSerialize(
 ) {
   writer.writeLong(offsets[0], object.bootstrapGeneration);
   writer.writeString(offsets[1], object.clienteLocalId);
-  writer.writeDateTime(offsets[2], object.dataVenda);
-  writer.writeDouble(offsets[3], object.desconto);
-  writer.writeString(offsets[4], object.empresaId);
-  writer.writeLong(offsets[5], object.legacyId);
-  writer.writeString(offsets[6], object.observacoes);
-  writer.writeLong(offsets[7], object.rowVersion);
-  writer.writeString(offsets[8], object.supabaseId);
-  writer.writeString(offsets[9], object.syncOperationId);
-  writer.writeBool(offsets[10], object.syncPending);
-  writer.writeLong(offsets[11], object.syncRevision);
-  writer.writeString(offsets[12], object.tipoPagamento);
-  writer.writeDouble(offsets[13], object.valorEntrada);
-  writer.writeDouble(offsets[14], object.valorTotal);
+  writer.writeDateTime(offsets[2], object.dataPrevistaRepasse);
+  writer.writeDateTime(offsets[3], object.dataVenda);
+  writer.writeDouble(offsets[4], object.desconto);
+  writer.writeString(offsets[5], object.empresaId);
+  writer.writeLong(offsets[6], object.legacyId);
+  writer.writeString(offsets[7], object.observacoes);
+  writer.writeLong(offsets[8], object.regraVersao);
+  writer.writeLong(offsets[9], object.rowVersion);
+  writer.writeString(offsets[10], object.supabaseId);
+  writer.writeString(offsets[11], object.syncOperationId);
+  writer.writeBool(offsets[12], object.syncPending);
+  writer.writeLong(offsets[13], object.syncRevision);
+  writer.writeDouble(offsets[14], object.taxaMeioPagamento);
+  writer.writeString(offsets[15], object.tipoPagamento);
+  writer.writeDouble(offsets[16], object.valorBruto);
+  writer.writeDouble(offsets[17], object.valorEntrada);
+  writer.writeDouble(offsets[18], object.valorLiquidoRepasse);
+  writer.writeDouble(offsets[19], object.valorTotal);
 }
 
 VendaLocal _vendaLocalDeserialize(
@@ -234,20 +264,25 @@ VendaLocal _vendaLocalDeserialize(
   final object = VendaLocal();
   object.bootstrapGeneration = reader.readLong(offsets[0]);
   object.clienteLocalId = reader.readStringOrNull(offsets[1]);
-  object.dataVenda = reader.readDateTime(offsets[2]);
-  object.desconto = reader.readDouble(offsets[3]);
-  object.empresaId = reader.readStringOrNull(offsets[4]);
+  object.dataPrevistaRepasse = reader.readDateTimeOrNull(offsets[2]);
+  object.dataVenda = reader.readDateTime(offsets[3]);
+  object.desconto = reader.readDouble(offsets[4]);
+  object.empresaId = reader.readStringOrNull(offsets[5]);
   object.id = id;
-  object.legacyId = reader.readLongOrNull(offsets[5]);
-  object.observacoes = reader.readString(offsets[6]);
-  object.rowVersion = reader.readLong(offsets[7]);
-  object.supabaseId = reader.readStringOrNull(offsets[8]);
-  object.syncOperationId = reader.readStringOrNull(offsets[9]);
-  object.syncPending = reader.readBool(offsets[10]);
-  object.syncRevision = reader.readLong(offsets[11]);
-  object.tipoPagamento = reader.readString(offsets[12]);
-  object.valorEntrada = reader.readDouble(offsets[13]);
-  object.valorTotal = reader.readDouble(offsets[14]);
+  object.legacyId = reader.readLongOrNull(offsets[6]);
+  object.observacoes = reader.readString(offsets[7]);
+  object.regraVersao = reader.readLongOrNull(offsets[8]);
+  object.rowVersion = reader.readLong(offsets[9]);
+  object.supabaseId = reader.readStringOrNull(offsets[10]);
+  object.syncOperationId = reader.readStringOrNull(offsets[11]);
+  object.syncPending = reader.readBool(offsets[12]);
+  object.syncRevision = reader.readLong(offsets[13]);
+  object.taxaMeioPagamento = reader.readDouble(offsets[14]);
+  object.tipoPagamento = reader.readString(offsets[15]);
+  object.valorBruto = reader.readDoubleOrNull(offsets[16]);
+  object.valorEntrada = reader.readDouble(offsets[17]);
+  object.valorLiquidoRepasse = reader.readDoubleOrNull(offsets[18]);
+  object.valorTotal = reader.readDouble(offsets[19]);
   return object;
 }
 
@@ -263,30 +298,40 @@ P _vendaLocalDeserializeProp<P>(
     case 1:
       return (reader.readStringOrNull(offset)) as P;
     case 2:
-      return (reader.readDateTime(offset)) as P;
+      return (reader.readDateTimeOrNull(offset)) as P;
     case 3:
-      return (reader.readDouble(offset)) as P;
+      return (reader.readDateTime(offset)) as P;
     case 4:
-      return (reader.readStringOrNull(offset)) as P;
-    case 5:
-      return (reader.readLongOrNull(offset)) as P;
-    case 6:
-      return (reader.readString(offset)) as P;
-    case 7:
-      return (reader.readLong(offset)) as P;
-    case 8:
-      return (reader.readStringOrNull(offset)) as P;
-    case 9:
-      return (reader.readStringOrNull(offset)) as P;
-    case 10:
-      return (reader.readBool(offset)) as P;
-    case 11:
-      return (reader.readLong(offset)) as P;
-    case 12:
-      return (reader.readString(offset)) as P;
-    case 13:
       return (reader.readDouble(offset)) as P;
+    case 5:
+      return (reader.readStringOrNull(offset)) as P;
+    case 6:
+      return (reader.readLongOrNull(offset)) as P;
+    case 7:
+      return (reader.readString(offset)) as P;
+    case 8:
+      return (reader.readLongOrNull(offset)) as P;
+    case 9:
+      return (reader.readLong(offset)) as P;
+    case 10:
+      return (reader.readStringOrNull(offset)) as P;
+    case 11:
+      return (reader.readStringOrNull(offset)) as P;
+    case 12:
+      return (reader.readBool(offset)) as P;
+    case 13:
+      return (reader.readLong(offset)) as P;
     case 14:
+      return (reader.readDouble(offset)) as P;
+    case 15:
+      return (reader.readString(offset)) as P;
+    case 16:
+      return (reader.readDoubleOrNull(offset)) as P;
+    case 17:
+      return (reader.readDouble(offset)) as P;
+    case 18:
+      return (reader.readDoubleOrNull(offset)) as P;
+    case 19:
       return (reader.readDouble(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -892,6 +937,80 @@ extension VendaLocalQueryFilter
     });
   }
 
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      dataPrevistaRepasseIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'dataPrevistaRepasse',
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      dataPrevistaRepasseIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'dataPrevistaRepasse',
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      dataPrevistaRepasseEqualTo(DateTime? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'dataPrevistaRepasse',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      dataPrevistaRepasseGreaterThan(
+    DateTime? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'dataPrevistaRepasse',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      dataPrevistaRepasseLessThan(
+    DateTime? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'dataPrevistaRepasse',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      dataPrevistaRepasseBetween(
+    DateTime? lower,
+    DateTime? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'dataPrevistaRepasse',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
   QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition> dataVendaEqualTo(
       DateTime value) {
     return QueryBuilder.apply(this, (query) {
@@ -1421,6 +1540,80 @@ extension VendaLocalQueryFilter
     });
   }
 
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      regraVersaoIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'regraVersao',
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      regraVersaoIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'regraVersao',
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      regraVersaoEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'regraVersao',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      regraVersaoGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'regraVersao',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      regraVersaoLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'regraVersao',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      regraVersaoBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'regraVersao',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
   QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition> rowVersionEqualTo(
       int value) {
     return QueryBuilder.apply(this, (query) {
@@ -1850,6 +2043,72 @@ extension VendaLocalQueryFilter
   }
 
   QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      taxaMeioPagamentoEqualTo(
+    double value, {
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'taxaMeioPagamento',
+        value: value,
+        epsilon: epsilon,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      taxaMeioPagamentoGreaterThan(
+    double value, {
+    bool include = false,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'taxaMeioPagamento',
+        value: value,
+        epsilon: epsilon,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      taxaMeioPagamentoLessThan(
+    double value, {
+    bool include = false,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'taxaMeioPagamento',
+        value: value,
+        epsilon: epsilon,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      taxaMeioPagamentoBetween(
+    double lower,
+    double upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'taxaMeioPagamento',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        epsilon: epsilon,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
       tipoPagamentoEqualTo(
     String value, {
     bool caseSensitive = true,
@@ -1986,6 +2245,88 @@ extension VendaLocalQueryFilter
   }
 
   QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      valorBrutoIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'valorBruto',
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      valorBrutoIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'valorBruto',
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition> valorBrutoEqualTo(
+    double? value, {
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'valorBruto',
+        value: value,
+        epsilon: epsilon,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      valorBrutoGreaterThan(
+    double? value, {
+    bool include = false,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'valorBruto',
+        value: value,
+        epsilon: epsilon,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      valorBrutoLessThan(
+    double? value, {
+    bool include = false,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'valorBruto',
+        value: value,
+        epsilon: epsilon,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition> valorBrutoBetween(
+    double? lower,
+    double? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'valorBruto',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        epsilon: epsilon,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
       valorEntradaEqualTo(
     double value, {
     double epsilon = Query.epsilon,
@@ -2042,6 +2383,90 @@ extension VendaLocalQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.between(
         property: r'valorEntrada',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        epsilon: epsilon,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      valorLiquidoRepasseIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'valorLiquidoRepasse',
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      valorLiquidoRepasseIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'valorLiquidoRepasse',
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      valorLiquidoRepasseEqualTo(
+    double? value, {
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'valorLiquidoRepasse',
+        value: value,
+        epsilon: epsilon,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      valorLiquidoRepasseGreaterThan(
+    double? value, {
+    bool include = false,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'valorLiquidoRepasse',
+        value: value,
+        epsilon: epsilon,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      valorLiquidoRepasseLessThan(
+    double? value, {
+    bool include = false,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'valorLiquidoRepasse',
+        value: value,
+        epsilon: epsilon,
+      ));
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterFilterCondition>
+      valorLiquidoRepasseBetween(
+    double? lower,
+    double? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'valorLiquidoRepasse',
         lower: lower,
         includeLower: includeLower,
         upper: upper,
@@ -2164,6 +2589,20 @@ extension VendaLocalQuerySortBy
     });
   }
 
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy>
+      sortByDataPrevistaRepasse() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'dataPrevistaRepasse', Sort.asc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy>
+      sortByDataPrevistaRepasseDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'dataPrevistaRepasse', Sort.desc);
+    });
+  }
+
   QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> sortByDataVenda() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'dataVenda', Sort.asc);
@@ -2221,6 +2660,18 @@ extension VendaLocalQuerySortBy
   QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> sortByObservacoesDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'observacoes', Sort.desc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> sortByRegraVersao() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'regraVersao', Sort.asc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> sortByRegraVersaoDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'regraVersao', Sort.desc);
     });
   }
 
@@ -2285,6 +2736,19 @@ extension VendaLocalQuerySortBy
     });
   }
 
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> sortByTaxaMeioPagamento() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'taxaMeioPagamento', Sort.asc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy>
+      sortByTaxaMeioPagamentoDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'taxaMeioPagamento', Sort.desc);
+    });
+  }
+
   QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> sortByTipoPagamento() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'tipoPagamento', Sort.asc);
@@ -2297,6 +2761,18 @@ extension VendaLocalQuerySortBy
     });
   }
 
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> sortByValorBruto() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'valorBruto', Sort.asc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> sortByValorBrutoDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'valorBruto', Sort.desc);
+    });
+  }
+
   QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> sortByValorEntrada() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'valorEntrada', Sort.asc);
@@ -2306,6 +2782,20 @@ extension VendaLocalQuerySortBy
   QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> sortByValorEntradaDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'valorEntrada', Sort.desc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy>
+      sortByValorLiquidoRepasse() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'valorLiquidoRepasse', Sort.asc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy>
+      sortByValorLiquidoRepasseDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'valorLiquidoRepasse', Sort.desc);
     });
   }
 
@@ -2348,6 +2838,20 @@ extension VendaLocalQuerySortThenBy
       thenByClienteLocalIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'clienteLocalId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy>
+      thenByDataPrevistaRepasse() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'dataPrevistaRepasse', Sort.asc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy>
+      thenByDataPrevistaRepasseDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'dataPrevistaRepasse', Sort.desc);
     });
   }
 
@@ -2423,6 +2927,18 @@ extension VendaLocalQuerySortThenBy
     });
   }
 
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> thenByRegraVersao() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'regraVersao', Sort.asc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> thenByRegraVersaoDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'regraVersao', Sort.desc);
+    });
+  }
+
   QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> thenByRowVersion() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'rowVersion', Sort.asc);
@@ -2484,6 +3000,19 @@ extension VendaLocalQuerySortThenBy
     });
   }
 
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> thenByTaxaMeioPagamento() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'taxaMeioPagamento', Sort.asc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy>
+      thenByTaxaMeioPagamentoDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'taxaMeioPagamento', Sort.desc);
+    });
+  }
+
   QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> thenByTipoPagamento() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'tipoPagamento', Sort.asc);
@@ -2496,6 +3025,18 @@ extension VendaLocalQuerySortThenBy
     });
   }
 
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> thenByValorBruto() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'valorBruto', Sort.asc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> thenByValorBrutoDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'valorBruto', Sort.desc);
+    });
+  }
+
   QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> thenByValorEntrada() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'valorEntrada', Sort.asc);
@@ -2505,6 +3046,20 @@ extension VendaLocalQuerySortThenBy
   QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy> thenByValorEntradaDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'valorEntrada', Sort.desc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy>
+      thenByValorLiquidoRepasse() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'valorLiquidoRepasse', Sort.asc);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QAfterSortBy>
+      thenByValorLiquidoRepasseDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'valorLiquidoRepasse', Sort.desc);
     });
   }
 
@@ -2538,6 +3093,13 @@ extension VendaLocalQueryWhereDistinct
     });
   }
 
+  QueryBuilder<VendaLocal, VendaLocal, QDistinct>
+      distinctByDataPrevistaRepasse() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'dataPrevistaRepasse');
+    });
+  }
+
   QueryBuilder<VendaLocal, VendaLocal, QDistinct> distinctByDataVenda() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'dataVenda');
@@ -2567,6 +3129,12 @@ extension VendaLocalQueryWhereDistinct
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'observacoes', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QDistinct> distinctByRegraVersao() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'regraVersao');
     });
   }
 
@@ -2603,6 +3171,13 @@ extension VendaLocalQueryWhereDistinct
     });
   }
 
+  QueryBuilder<VendaLocal, VendaLocal, QDistinct>
+      distinctByTaxaMeioPagamento() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'taxaMeioPagamento');
+    });
+  }
+
   QueryBuilder<VendaLocal, VendaLocal, QDistinct> distinctByTipoPagamento(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
@@ -2611,9 +3186,22 @@ extension VendaLocalQueryWhereDistinct
     });
   }
 
+  QueryBuilder<VendaLocal, VendaLocal, QDistinct> distinctByValorBruto() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'valorBruto');
+    });
+  }
+
   QueryBuilder<VendaLocal, VendaLocal, QDistinct> distinctByValorEntrada() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'valorEntrada');
+    });
+  }
+
+  QueryBuilder<VendaLocal, VendaLocal, QDistinct>
+      distinctByValorLiquidoRepasse() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'valorLiquidoRepasse');
     });
   }
 
@@ -2645,6 +3233,13 @@ extension VendaLocalQueryProperty
     });
   }
 
+  QueryBuilder<VendaLocal, DateTime?, QQueryOperations>
+      dataPrevistaRepasseProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'dataPrevistaRepasse');
+    });
+  }
+
   QueryBuilder<VendaLocal, DateTime, QQueryOperations> dataVendaProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'dataVenda');
@@ -2672,6 +3267,12 @@ extension VendaLocalQueryProperty
   QueryBuilder<VendaLocal, String, QQueryOperations> observacoesProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'observacoes');
+    });
+  }
+
+  QueryBuilder<VendaLocal, int?, QQueryOperations> regraVersaoProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'regraVersao');
     });
   }
 
@@ -2706,15 +3307,35 @@ extension VendaLocalQueryProperty
     });
   }
 
+  QueryBuilder<VendaLocal, double, QQueryOperations>
+      taxaMeioPagamentoProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'taxaMeioPagamento');
+    });
+  }
+
   QueryBuilder<VendaLocal, String, QQueryOperations> tipoPagamentoProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'tipoPagamento');
     });
   }
 
+  QueryBuilder<VendaLocal, double?, QQueryOperations> valorBrutoProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'valorBruto');
+    });
+  }
+
   QueryBuilder<VendaLocal, double, QQueryOperations> valorEntradaProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'valorEntrada');
+    });
+  }
+
+  QueryBuilder<VendaLocal, double?, QQueryOperations>
+      valorLiquidoRepasseProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'valorLiquidoRepasse');
     });
   }
 

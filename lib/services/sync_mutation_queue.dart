@@ -52,14 +52,33 @@ class SyncMutationQueue {
       'categoria': produto.categoria,
       'fornecedor': produto.fornecedor,
       'cor': produto.cor,
+      'modelo': produto.modelo,
+      'sku': produto.sku,
+      'codigo_barras': produto.codigoBarras,
+      'produto_pai_id': produto.produtoPaiId,
+      'slug': produto.slug,
       'preco_custo': produto.precoCusto,
       'valor_venda': produto.valorVenda,
+      'preco_avista': produto.precoAvista,
+      'preco_promocional': produto.precoPromocional,
+      'promocao_ate': produto.promocaoAte?.toIso8601String(),
+      'estoque_minimo': produto.estoqueMinimo,
+      'estoque_reservado': produto.estoqueReservado,
+      'estoque_encomendado': produto.estoqueEncomendado,
+      'previsao_entrega_em': produto.previsaoEntregaEm == null
+          ? null
+          : '${produto.previsaoEntregaEm!.year.toString().padLeft(4, '0')}-'
+              '${produto.previsaoEntregaEm!.month.toString().padLeft(2, '0')}-'
+              '${produto.previsaoEntregaEm!.day.toString().padLeft(2, '0')}',
       'ativo': produto.ativo,
       'imagem_url': produto.imagemUrl,
       'fotos': List<String>.from(produto.fotos),
       'descricao': produto.descricao,
       'anunciado_fb': produto.anunciadoFb,
       'anunciado_olx': produto.anunciadoOlx,
+      'anunciado_fb_em': produto.anunciadoFbEm?.toIso8601String(),
+      'anunciado_olx_em': produto.anunciadoOlxEm?.toIso8601String(),
+      'excluido_em': produto.excluidoEm?.toIso8601String(),
     };
     if (includeStock) payload['quantidade_estoque'] = produto.quantidadeEstoque;
     await _queue(
@@ -127,6 +146,9 @@ class SyncMutationQueue {
     required String tenantId,
     required ProdutoLocal produto,
     required int delta,
+    String tipo = 'entrada_compra',
+    double? custoUnitarioEntrada,
+    String? motivo,
   }) async {
     if (delta == 0 || produto.supabaseId == null) return;
     final operationId = const Uuid().v4();
@@ -140,6 +162,10 @@ class SyncMutationQueue {
       ..payloadJson = jsonEncode(<String, dynamic>{
         'produto_id': produto.supabaseId,
         'quantidade_delta': delta,
+        'tipo': tipo,
+        if (custoUnitarioEntrada != null)
+          'custo_unitario_entrada': custoUnitarioEntrada,
+        if (motivo != null && motivo.trim().isNotEmpty) 'motivo': motivo.trim(),
       });
     await isar.syncMutationLocals.put(mutation);
   }

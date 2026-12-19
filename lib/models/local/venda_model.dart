@@ -28,8 +28,13 @@ class VendaLocal {
 
   final cliente = IsarLink<ClienteLocal>();
   double valorTotal = 0;
+  double? valorBruto;
   double valorEntrada = 0;
   double desconto = 0;
+  double taxaMeioPagamento = 0;
+  double? valorLiquidoRepasse;
+  DateTime? dataPrevistaRepasse;
+  int? regraVersao;
   String tipoPagamento = '';
   String observacoes = '';
   int? legacyId;

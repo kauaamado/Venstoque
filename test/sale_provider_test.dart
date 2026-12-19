@@ -340,6 +340,51 @@ void main() {
     expect(provider.sales, hasLength(1000));
     expect(stopwatch.elapsedMilliseconds, lessThan(600));
   });
+
+  test('congela custoUnitarioSnapshot e grava decomposição financeira',
+      () async {
+    final customer = ClienteLocal()
+      ..empresaId = empresaId
+      ..nome = 'Cliente Snapshot';
+    final product = ProdutoLocal()
+      ..empresaId = empresaId
+      ..nome = 'Perfume Snapshot'
+      ..precoCusto = 25.0
+      ..valorVenda = 100.0
+      ..quantidadeEstoque = 5;
+    await isar.writeTxn(() async {
+      await isar.clienteLocals.put(customer);
+      await isar.produtoLocals.put(product);
+    });
+
+    provider.setCustomer(_customerDto(customer));
+    provider.addToCart(_productDto(product), 2);
+    provider.setPaymentType('a_vista');
+    await provider.finalizeSale(
+      null,
+      desconto: 10.0,
+      taxaMeioPagamento: 3.5,
+      regraVersao: 2,
+    );
+
+    // Simula entrada posterior com novo custo no produto
+    await isar.writeTxn(() async {
+      product.precoCusto = 40.0;
+      await isar.produtoLocals.put(product);
+    });
+
+    final storedSale = (await isar.vendaLocals.where().findAll()).single;
+    expect(storedSale.valorBruto, 200.0);
+    expect(storedSale.desconto, 10.0);
+    expect(storedSale.valorTotal, 190.0);
+    expect(storedSale.taxaMeioPagamento, 3.5);
+    expect(storedSale.valorLiquidoRepasse, 186.5);
+    expect(storedSale.regraVersao, 2);
+
+    final storedItem = (await isar.itemVendaLocals.where().findAll()).single;
+    expect(storedItem.custoUnitario, 25.0);
+    expect(storedItem.custoUnitarioSnapshot, 25.0);
+  });
 }
 
 ClienteModel _customerDto(ClienteLocal customer) {
