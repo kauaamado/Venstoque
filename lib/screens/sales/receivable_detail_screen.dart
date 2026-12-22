@@ -313,6 +313,14 @@ class _ReceivableDetailScreenState extends State<ReceivableDetailScreen> {
     final saleId = item['venda_id'].toString();
     final installmentId = item['local_id'].toString();
     final value = (item['valor'] as num?)?.toDouble() ?? 0;
+    final installmentNumber = (item['numero_parcela'] as num?)?.toInt() ?? 1;
+    final customerName = _customerMap(item)['nome']?.toString() ?? '-';
+    final pendingCount = context
+        .read<SaleProvider>()
+        .receivables
+        .where((i) => i['venda_id'].toString() == saleId)
+        .length;
+    final hasOtherInstallments = totalPending > value || pendingCount > 1;
 
     showDialog<void>(
       context: context,
@@ -320,45 +328,115 @@ class _ReceivableDetailScreenState extends State<ReceivableDetailScreen> {
         title: const Text('Opções de Pagamento'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Cliente: ${_customerMap(item)['nome'] ?? '-'}'),
+            Text('Cliente: $customerName'),
             Text(
               'Produto: ${_productNames(item)}',
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Text(
-              'Valor desta parcela: ${AppFormatters.formatCurrency(value)}',
+              'Parcela $installmentNumber: ${AppFormatters.formatCurrency(value)}',
             ),
-            if (totalPending > value)
+            if (hasOtherInstallments)
               Text(
-                'Total pendente: ${AppFormatters.formatCurrency(totalPending)}',
-                style: const TextStyle(color: Colors.orange),
+                'Total pendente ($pendingCount parcelas): ${AppFormatters.formatCurrency(totalPending)}',
+                style: const TextStyle(color: Colors.orangeAccent),
               ),
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                _settleInstallment(installmentId);
+              },
+              icon: const Icon(Icons.check_circle_outline),
+              label: const Text('Quitar parcela'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+                backgroundColor: Colors.green,
+                foregroundColor: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                _showPartialPaymentDialog(installmentId, value);
+              },
+              icon: const Icon(Icons.payments_outlined),
+              label: const Text('Pagamento parcial'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
+            ),
+            if (hasOtherInstallments) ...[
+              const Divider(height: 24),
+              TextButton.icon(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                  _confirmSettleSaleDialog(
+                    saleId: saleId,
+                    customerName: customerName,
+                    pendingCount: pendingCount,
+                    totalPending: totalPending,
+                  );
+                },
+                icon: const Icon(
+                  Icons.warning_amber_rounded,
+                  color: AppColors.warning,
+                  size: 18,
+                ),
+                label: const Text('Quitar compra toda'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.warning,
+                  minimumSize: const Size.fromHeight(44),
+                ),
+              ),
+            ],
           ],
         ),
         actions: [
           TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext);
-              _showPartialPaymentDialog(installmentId, value);
-            },
-            child: const Text('Pagamento parcial'),
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancelar'),
           ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmSettleSaleDialog({
+    required String saleId,
+    required String customerName,
+    required int pendingCount,
+    required double totalPending,
+  }) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Confirmar quitação total'),
+        content: Text(
+          'Você está prestes a quitar TODAS as $pendingCount parcelas pendentes '
+          'de $customerName, no valor total de '
+          '${AppFormatters.formatCurrency(totalPending)}.\n\n'
+          'Deseja realmente quitar a compra inteira?',
+        ),
+        actions: [
           TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext);
-              _settleInstallment(installmentId);
-            },
-            child: const Text('Quitar parcela'),
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancelar'),
           ),
           FilledButton(
             onPressed: () {
               Navigator.pop(dialogContext);
               _settleSale(saleId);
             },
-            child: const Text('Quitar compra'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.warning,
+              foregroundColor: Colors.black,
+            ),
+            child: const Text('Confirmar'),
           ),
         ],
       ),

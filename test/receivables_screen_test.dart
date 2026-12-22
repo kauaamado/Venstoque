@@ -78,12 +78,99 @@ void main() {
     expect(chargeSize.height, greaterThanOrEqualTo(48));
     expect(settleSize.height, greaterThanOrEqualTo(48));
   });
+
+  testWidgets(
+      'no diálogo de quitação, Quitar parcela é o botão principal e Quitar compra toda exige confirmação explícita',
+      (tester) async {
+    final sales = _FakeSaleProvider([
+      {
+        'local_id': 'p-1',
+        'venda_id': 'v-1',
+        'numero_parcela': 1,
+        'valor': 100.0,
+        'data_vencimento': '2026-12-20',
+        'vendas': {
+          'clientes': {'nome': 'Jeferson Teste', 'celular': '11999998888'},
+          'itens_venda': [
+            {
+              'produtos': {'nome': 'Relógio'},
+            },
+          ],
+        },
+      },
+      {
+        'local_id': 'p-2',
+        'venda_id': 'v-1',
+        'numero_parcela': 2,
+        'valor': 100.0,
+        'data_vencimento': '2027-01-20',
+        'vendas': {
+          'clientes': {'nome': 'Jeferson Teste', 'celular': '11999998888'},
+          'itens_venda': [
+            {
+              'produtos': {'nome': 'Relógio'},
+            },
+          ],
+        },
+      },
+    ]);
+    final sync = SyncController(_FakeSyncGateway());
+    final storeName = StoreNameProvider(() async => 'Loja Teste');
+    addTearDown(() {
+      sales.dispose();
+      sync.dispose();
+    });
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<SaleProvider>.value(value: sales),
+          ChangeNotifierProvider<SyncController>.value(value: sync),
+          Provider<StoreNameProvider>.value(value: storeName),
+        ],
+        child: MaterialApp(
+          home: ReceivableDetailScreen(installment: sales.receivables.first),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Abre o diálogo de pagamento.
+    await tester.tap(find.text('Quitar'));
+    await tester.pumpAndSettle();
+
+    // "Quitar parcela" deve ser o FilledButton (botão principal preenchido).
+    expect(
+      find.widgetWithText(FilledButton, 'Quitar parcela'),
+      findsOneWidget,
+    );
+    expect(find.text('Pagamento parcial'), findsOneWidget);
+
+    // "Quitar compra toda" NÃO pode ser o FilledButton principal.
+    expect(find.widgetWithText(FilledButton, 'Quitar compra'), findsNothing);
+    final settleAllFinder = find.text('Quitar compra toda');
+    expect(settleAllFinder, findsOneWidget);
+
+    // Tocar em "Quitar compra toda" deve abrir confirmação explícita sem quitar ainda.
+    await tester.tap(settleAllFinder);
+    await tester.pumpAndSettle();
+
+    expect(sales.markedAllSaleIds, isEmpty);
+    expect(find.text('Confirmar quitação total'), findsOneWidget);
+
+    // Confirmar explicitamente executa a quitação da compra.
+    await tester.tap(find.widgetWithText(FilledButton, 'Confirmar'));
+    await tester.pumpAndSettle();
+
+    expect(sales.markedAllSaleIds, ['v-1']);
+  });
 }
 
 class _FakeSaleProvider extends ChangeNotifier implements SaleProvider {
   _FakeSaleProvider(this._receivables);
 
   final List<Map<String, dynamic>> _receivables;
+  final List<String> markedAllSaleIds = [];
 
   @override
   bool get isLoading => false;
@@ -93,6 +180,11 @@ class _FakeSaleProvider extends ChangeNotifier implements SaleProvider {
 
   @override
   Future<void> loadSales() async {}
+
+  @override
+  Future<void> markAllParcelsAsPaid(String saleId) async {
+    markedAllSaleIds.add(saleId);
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
