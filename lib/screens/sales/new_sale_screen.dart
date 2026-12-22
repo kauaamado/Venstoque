@@ -9,6 +9,7 @@ import '../../models/cliente_model.dart';
 import '../../models/produto_model.dart';
 import '../../utils/constants.dart';
 import '../../utils/formatters.dart';
+import '../../utils/product_display_formatter.dart';
 import '../../widgets/custom_search_bar.dart';
 import '../../widgets/sync_status_button.dart';
 import '../../utils/search_helper.dart';
@@ -395,7 +396,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     final List<ProdutoModel> filteredProducts = SearchHelper.filterList(
       items: products,
       query: _searchProductQuery,
-      searchBy: (p) => p.nome,
+      searchBy: (p) => '${ProductDisplayFormatter.format(p)} ${p.nome}',
     );
 
     return Padding(
@@ -447,7 +448,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                           child: ListTile(
                             dense: true,
                             title: Text(
-                              prod.nome,
+                              ProductDisplayFormatter.format(prod),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(

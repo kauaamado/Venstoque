@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:isar_community/isar.dart';
@@ -242,6 +243,15 @@ class StockProvider with ChangeNotifier {
   }
 
   ProdutoModel _toModel(ProdutoLocal product) {
+    Map<String, String> parsedAttrs = const {};
+    final rawJson = product.atributosJson;
+    if (rawJson != null && rawJson.trim().isNotEmpty) {
+      try {
+        parsedAttrs = ProdutoModel.parseAttributes(jsonDecode(rawJson));
+      } catch (_) {
+        parsedAttrs = const {};
+      }
+    }
     return ProdutoModel(
       localId: product.id.toString(),
       id: product.supabaseId,
@@ -250,6 +260,7 @@ class StockProvider with ChangeNotifier {
       fornecedor: product.fornecedor,
       cor: product.cor,
       modelo: product.modelo,
+      atributos: parsedAttrs,
       sku: product.sku,
       codigoBarras: product.codigoBarras,
       produtoPaiId: product.produtoPaiId,
@@ -288,6 +299,8 @@ class StockProvider with ChangeNotifier {
       ..fornecedor = product.fornecedor.trim()
       ..cor = nullIfBlank(product.cor)
       ..modelo = nullIfBlank(product.modelo)
+      ..atributosJson =
+          product.atributos.isEmpty ? null : jsonEncode(product.atributos)
       ..sku = nullIfBlank(product.sku)
       ..codigoBarras = nullIfBlank(product.codigoBarras)
       ..produtoPaiId = nullIfBlank(product.produtoPaiId)

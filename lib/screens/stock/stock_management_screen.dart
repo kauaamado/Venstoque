@@ -8,6 +8,7 @@ import '../../providers/supplier_provider.dart';
 import '../../providers/sync_controller.dart';
 import '../../utils/constants.dart';
 import '../../utils/formatters.dart';
+import '../../utils/product_display_formatter.dart';
 import '../../utils/search_helper.dart';
 import '../../utils/sync_feedback.dart';
 import '../../widgets/custom_search_bar.dart';
@@ -28,18 +29,27 @@ class StockManagementScreen extends StatefulWidget {
 class _StockManagementScreenState extends State<StockManagementScreen> {
   String? _selectedFilter;
   String? _selectedCategory;
+  String? _selectedColor;
+  String? _selectedBrand;
+  bool _onlyInStock = false;
   String _searchQuery = '';
 
-  List<ProdutoModel>? _cachedCategoriesSource;
+  List<ProdutoModel>? _cachedFacetsSource;
   List<String> _cachedSortedCategories = const [];
+  List<String> _cachedSortedColors = const [];
+  List<String> _cachedSortedBrands = const [];
 
   List<ProdutoModel>? _cachedProductsSource;
   String _cachedQuery = '';
   String? _cachedCategory;
+  String? _cachedColor;
+  String? _cachedBrand;
+  bool _cachedOnlyInStock = false;
   String? _cachedFilter;
   List<ProdutoModel> _cachedProcessed = const [];
 
   static const _filterOptions = [
+    'Nome (A–Z)',
     'Preço de Custo (Crescente)',
     'Preço de Custo (Decrescente)',
     'Preço de Venda (Crescente)',
@@ -51,6 +61,9 @@ class _StockManagementScreenState extends State<StockManagementScreen> {
   bool get _hasActiveCriteria =>
       _searchQuery.trim().isNotEmpty ||
       _selectedCategory != null ||
+      _selectedColor != null ||
+      _selectedBrand != null ||
+      _onlyInStock ||
       _selectedFilter != null;
 
   @override
@@ -80,16 +93,24 @@ class _StockManagementScreenState extends State<StockManagementScreen> {
     Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
   }
 
-  List<String> _getSortedCategories(List<ProdutoModel> products) {
-    if (identical(_cachedCategoriesSource, products)) {
-      return _cachedSortedCategories;
+  void _ensureFacets(List<ProdutoModel> products) {
+    if (identical(_cachedFacetsSource, products)) return;
+    final categories = <String>{};
+    final colors = <String>{};
+    final brands = <String>{};
+
+    for (final product in products) {
+      if (product.categoria.isNotEmpty) categories.add(product.categoria);
+      final cor = product.cor?.trim() ?? '';
+      if (cor.isNotEmpty) colors.add(cor);
+      final brand = (product.atributos['marca'] ?? product.modelo ?? '').trim();
+      if (brand.isNotEmpty) brands.add(brand);
     }
-    final categories = products.map((product) => product.categoria).toSet()
-      ..removeWhere((category) => category.isEmpty);
-    final sorted = categories.toList()..sort();
-    _cachedCategoriesSource = products;
-    _cachedSortedCategories = sorted;
-    return sorted;
+
+    _cachedFacetsSource = products;
+    _cachedSortedCategories = categories.toList()..sort();
+    _cachedSortedColors = colors.toList()..sort();
+    _cachedSortedBrands = brands.toList()..sort();
   }
 
   List<ProdutoModel> _computeProducts(List<ProdutoModel> products) {
@@ -97,6 +118,9 @@ class _StockManagementScreenState extends State<StockManagementScreen> {
     if (identical(_cachedProductsSource, products) &&
         _cachedQuery == _searchQuery &&
         _cachedCategory == _selectedCategory &&
+        _cachedColor == _selectedColor &&
+        _cachedBrand == _selectedBrand &&
+        _cachedOnlyInStock == _onlyInStock &&
         _cachedFilter == _selectedFilter) {
       return _cachedProcessed;
     }
@@ -105,19 +129,39 @@ class _StockManagementScreenState extends State<StockManagementScreen> {
       items: products,
       query: _searchQuery,
       searchBy: (product) =>
-          '${product.nome} ${product.categoria} ${product.fornecedor}',
+          '${ProductDisplayFormatter.format(product)} ${product.nome} '
+          '${product.categoria} ${product.fornecedor} '
+          '${product.cor ?? ''} ${product.modelo ?? ''} '
+          '${product.atributos.values.join(' ')}',
     );
-    final filteredProducts = searchedProducts.where(
-      (product) =>
-          _selectedCategory == null ||
-          _selectedCategory == 'Todas' ||
-          product.categoria == _selectedCategory,
-    );
+    final filteredProducts = searchedProducts.where((product) {
+      if (_selectedCategory != null &&
+          _selectedCategory != 'Todas' &&
+          product.categoria != _selectedCategory) {
+        return false;
+      }
+      if (_selectedColor != null &&
+          (product.cor?.trim() ?? '') != _selectedColor) {
+        return false;
+      }
+      if (_selectedBrand != null) {
+        final brand =
+            (product.atributos['marca'] ?? product.modelo ?? '').trim();
+        if (brand != _selectedBrand) return false;
+      }
+      if (_onlyInStock && product.quantidadeEstoque <= 0) {
+        return false;
+      }
+      return true;
+    });
     final processed = _sortProducts(filteredProducts);
 
     _cachedProductsSource = products;
     _cachedQuery = _searchQuery;
     _cachedCategory = _selectedCategory;
+    _cachedColor = _selectedColor;
+    _cachedBrand = _selectedBrand;
+    _cachedOnlyInStock = _onlyInStock;
     _cachedFilter = _selectedFilter;
     _cachedProcessed = processed;
     return processed;
@@ -127,7 +171,10 @@ class _StockManagementScreenState extends State<StockManagementScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<StockProvider>();
     final products = provider.products;
-    final sortedCategories = _getSortedCategories(products);
+    _ensureFacets(products);
+    final sortedCategories = _cachedSortedCategories;
+    final sortedColors = _cachedSortedColors;
+    final sortedBrands = _cachedSortedBrands;
     final processedProducts = _computeProducts(products);
 
     return Scaffold(
@@ -193,11 +240,17 @@ class _StockManagementScreenState extends State<StockManagementScreen> {
                                   ),
                                 ),
                                 if (_selectedCategory != null ||
+                                    _selectedColor != null ||
+                                    _selectedBrand != null ||
+                                    _onlyInStock ||
                                     _selectedFilter != null)
                                   TextButton(
                                     onPressed: () {
                                       setState(() {
                                         _selectedCategory = null;
+                                        _selectedColor = null;
+                                        _selectedBrand = null;
+                                        _onlyInStock = false;
                                         _selectedFilter = null;
                                       });
                                     },
@@ -268,6 +321,85 @@ class _StockManagementScreenState extends State<StockManagementScreen> {
                                   ),
                                 ),
                               ],
+                            ),
+                            if (sortedColors.isNotEmpty ||
+                                sortedBrands.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  if (sortedColors.isNotEmpty)
+                                    Expanded(
+                                      child: DropdownButtonFormField<String>(
+                                        key: ValueKey('cor_$_selectedColor'),
+                                        initialValue: sortedColors
+                                                .contains(_selectedColor)
+                                            ? _selectedColor
+                                            : null,
+                                        decoration: _dropdownDecoration(),
+                                        items: sortedColors
+                                            .map(
+                                              (c) => DropdownMenuItem(
+                                                value: c,
+                                                child: Text(
+                                                  c,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                            )
+                                            .toList(),
+                                        onChanged: (value) {
+                                          setState(
+                                            () => _selectedColor = value,
+                                          );
+                                        },
+                                        isExpanded: true,
+                                        hint: const Text('Cor'),
+                                      ),
+                                    ),
+                                  if (sortedColors.isNotEmpty &&
+                                      sortedBrands.isNotEmpty)
+                                    const SizedBox(width: 12),
+                                  if (sortedBrands.isNotEmpty)
+                                    Expanded(
+                                      child: DropdownButtonFormField<String>(
+                                        key: ValueKey('brd_$_selectedBrand'),
+                                        initialValue: sortedBrands
+                                                .contains(_selectedBrand)
+                                            ? _selectedBrand
+                                            : null,
+                                        decoration: _dropdownDecoration(),
+                                        items: sortedBrands
+                                            .map(
+                                              (b) => DropdownMenuItem(
+                                                value: b,
+                                                child: Text(
+                                                  b,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                            )
+                                            .toList(),
+                                        onChanged: (value) {
+                                          setState(
+                                            () => _selectedBrand = value,
+                                          );
+                                        },
+                                        isExpanded: true,
+                                        hint: const Text('Marca / Modelo'),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                            const SizedBox(height: 6),
+                            FilterChip(
+                              label: const Text('Somente em estoque'),
+                              selected: _onlyInStock,
+                              onSelected: (selected) {
+                                setState(() => _onlyInStock = selected);
+                              },
                             ),
                           ],
                         ),
@@ -455,7 +587,7 @@ class _StockManagementScreenState extends State<StockManagementScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        product.nome,
+                        ProductDisplayFormatter.format(product),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(

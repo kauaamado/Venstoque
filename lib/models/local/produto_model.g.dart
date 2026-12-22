@@ -42,153 +42,158 @@ const ProdutoLocalSchema = CollectionSchema(
       name: r'ativo',
       type: IsarType.bool,
     ),
-    r'bootstrapGeneration': PropertySchema(
+    r'atributosJson': PropertySchema(
       id: 5,
+      name: r'atributosJson',
+      type: IsarType.string,
+    ),
+    r'bootstrapGeneration': PropertySchema(
+      id: 6,
       name: r'bootstrapGeneration',
       type: IsarType.long,
     ),
     r'categoria': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'categoria',
       type: IsarType.string,
     ),
     r'codigoBarras': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'codigoBarras',
       type: IsarType.string,
     ),
     r'cor': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'cor',
       type: IsarType.string,
     ),
     r'descricao': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'descricao',
       type: IsarType.string,
     ),
     r'empresaId': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'empresaId',
       type: IsarType.string,
     ),
     r'estoqueEncomendado': PropertySchema(
-      id: 11,
+      id: 12,
       name: r'estoqueEncomendado',
       type: IsarType.long,
     ),
     r'estoqueMinimo': PropertySchema(
-      id: 12,
+      id: 13,
       name: r'estoqueMinimo',
       type: IsarType.long,
     ),
     r'estoqueReservado': PropertySchema(
-      id: 13,
+      id: 14,
       name: r'estoqueReservado',
       type: IsarType.long,
     ),
     r'excluidoEm': PropertySchema(
-      id: 14,
+      id: 15,
       name: r'excluidoEm',
       type: IsarType.dateTime,
     ),
     r'fornecedor': PropertySchema(
-      id: 15,
+      id: 16,
       name: r'fornecedor',
       type: IsarType.string,
     ),
     r'fotos': PropertySchema(
-      id: 16,
+      id: 17,
       name: r'fotos',
       type: IsarType.stringList,
     ),
     r'imagemUrl': PropertySchema(
-      id: 17,
+      id: 18,
       name: r'imagemUrl',
       type: IsarType.string,
     ),
     r'modelo': PropertySchema(
-      id: 18,
+      id: 19,
       name: r'modelo',
       type: IsarType.string,
     ),
     r'nome': PropertySchema(
-      id: 19,
+      id: 20,
       name: r'nome',
       type: IsarType.string,
     ),
     r'pendingDelete': PropertySchema(
-      id: 20,
+      id: 21,
       name: r'pendingDelete',
       type: IsarType.bool,
     ),
     r'precoAvista': PropertySchema(
-      id: 21,
+      id: 22,
       name: r'precoAvista',
       type: IsarType.double,
     ),
     r'precoCusto': PropertySchema(
-      id: 22,
+      id: 23,
       name: r'precoCusto',
       type: IsarType.double,
     ),
     r'precoPromocional': PropertySchema(
-      id: 23,
+      id: 24,
       name: r'precoPromocional',
       type: IsarType.double,
     ),
     r'previsaoEntregaEm': PropertySchema(
-      id: 24,
+      id: 25,
       name: r'previsaoEntregaEm',
       type: IsarType.dateTime,
     ),
     r'produtoPaiId': PropertySchema(
-      id: 25,
+      id: 26,
       name: r'produtoPaiId',
       type: IsarType.string,
     ),
     r'promocaoAte': PropertySchema(
-      id: 26,
+      id: 27,
       name: r'promocaoAte',
       type: IsarType.dateTime,
     ),
     r'quantidadeEstoque': PropertySchema(
-      id: 27,
+      id: 28,
       name: r'quantidadeEstoque',
       type: IsarType.long,
     ),
     r'rowVersion': PropertySchema(
-      id: 28,
+      id: 29,
       name: r'rowVersion',
       type: IsarType.long,
     ),
     r'sku': PropertySchema(
-      id: 29,
+      id: 30,
       name: r'sku',
       type: IsarType.string,
     ),
     r'slug': PropertySchema(
-      id: 30,
+      id: 31,
       name: r'slug',
       type: IsarType.string,
     ),
     r'supabaseId': PropertySchema(
-      id: 31,
+      id: 32,
       name: r'supabaseId',
       type: IsarType.string,
     ),
     r'syncPending': PropertySchema(
-      id: 32,
+      id: 33,
       name: r'syncPending',
       type: IsarType.bool,
     ),
     r'syncRevision': PropertySchema(
-      id: 33,
+      id: 34,
       name: r'syncRevision',
       type: IsarType.long,
     ),
     r'valorVenda': PropertySchema(
-      id: 34,
+      id: 35,
       name: r'valorVenda',
       type: IsarType.double,
     )
@@ -253,6 +258,12 @@ int _produtoLocalEstimateSize(
   Map<Type, List<int>> allOffsets,
 ) {
   var bytesCount = offsets.last;
+  {
+    final value = object.atributosJson;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   bytesCount += 3 + object.categoria.length * 3;
   {
     final value = object.codigoBarras;
@@ -337,36 +348,37 @@ void _produtoLocalSerialize(
   writer.writeBool(offsets[2], object.anunciadoOlx);
   writer.writeDateTime(offsets[3], object.anunciadoOlxEm);
   writer.writeBool(offsets[4], object.ativo);
-  writer.writeLong(offsets[5], object.bootstrapGeneration);
-  writer.writeString(offsets[6], object.categoria);
-  writer.writeString(offsets[7], object.codigoBarras);
-  writer.writeString(offsets[8], object.cor);
-  writer.writeString(offsets[9], object.descricao);
-  writer.writeString(offsets[10], object.empresaId);
-  writer.writeLong(offsets[11], object.estoqueEncomendado);
-  writer.writeLong(offsets[12], object.estoqueMinimo);
-  writer.writeLong(offsets[13], object.estoqueReservado);
-  writer.writeDateTime(offsets[14], object.excluidoEm);
-  writer.writeString(offsets[15], object.fornecedor);
-  writer.writeStringList(offsets[16], object.fotos);
-  writer.writeString(offsets[17], object.imagemUrl);
-  writer.writeString(offsets[18], object.modelo);
-  writer.writeString(offsets[19], object.nome);
-  writer.writeBool(offsets[20], object.pendingDelete);
-  writer.writeDouble(offsets[21], object.precoAvista);
-  writer.writeDouble(offsets[22], object.precoCusto);
-  writer.writeDouble(offsets[23], object.precoPromocional);
-  writer.writeDateTime(offsets[24], object.previsaoEntregaEm);
-  writer.writeString(offsets[25], object.produtoPaiId);
-  writer.writeDateTime(offsets[26], object.promocaoAte);
-  writer.writeLong(offsets[27], object.quantidadeEstoque);
-  writer.writeLong(offsets[28], object.rowVersion);
-  writer.writeString(offsets[29], object.sku);
-  writer.writeString(offsets[30], object.slug);
-  writer.writeString(offsets[31], object.supabaseId);
-  writer.writeBool(offsets[32], object.syncPending);
-  writer.writeLong(offsets[33], object.syncRevision);
-  writer.writeDouble(offsets[34], object.valorVenda);
+  writer.writeString(offsets[5], object.atributosJson);
+  writer.writeLong(offsets[6], object.bootstrapGeneration);
+  writer.writeString(offsets[7], object.categoria);
+  writer.writeString(offsets[8], object.codigoBarras);
+  writer.writeString(offsets[9], object.cor);
+  writer.writeString(offsets[10], object.descricao);
+  writer.writeString(offsets[11], object.empresaId);
+  writer.writeLong(offsets[12], object.estoqueEncomendado);
+  writer.writeLong(offsets[13], object.estoqueMinimo);
+  writer.writeLong(offsets[14], object.estoqueReservado);
+  writer.writeDateTime(offsets[15], object.excluidoEm);
+  writer.writeString(offsets[16], object.fornecedor);
+  writer.writeStringList(offsets[17], object.fotos);
+  writer.writeString(offsets[18], object.imagemUrl);
+  writer.writeString(offsets[19], object.modelo);
+  writer.writeString(offsets[20], object.nome);
+  writer.writeBool(offsets[21], object.pendingDelete);
+  writer.writeDouble(offsets[22], object.precoAvista);
+  writer.writeDouble(offsets[23], object.precoCusto);
+  writer.writeDouble(offsets[24], object.precoPromocional);
+  writer.writeDateTime(offsets[25], object.previsaoEntregaEm);
+  writer.writeString(offsets[26], object.produtoPaiId);
+  writer.writeDateTime(offsets[27], object.promocaoAte);
+  writer.writeLong(offsets[28], object.quantidadeEstoque);
+  writer.writeLong(offsets[29], object.rowVersion);
+  writer.writeString(offsets[30], object.sku);
+  writer.writeString(offsets[31], object.slug);
+  writer.writeString(offsets[32], object.supabaseId);
+  writer.writeBool(offsets[33], object.syncPending);
+  writer.writeLong(offsets[34], object.syncRevision);
+  writer.writeDouble(offsets[35], object.valorVenda);
 }
 
 ProdutoLocal _produtoLocalDeserialize(
@@ -381,37 +393,38 @@ ProdutoLocal _produtoLocalDeserialize(
   object.anunciadoOlx = reader.readBool(offsets[2]);
   object.anunciadoOlxEm = reader.readDateTimeOrNull(offsets[3]);
   object.ativo = reader.readBool(offsets[4]);
-  object.bootstrapGeneration = reader.readLong(offsets[5]);
-  object.categoria = reader.readString(offsets[6]);
-  object.codigoBarras = reader.readStringOrNull(offsets[7]);
-  object.cor = reader.readStringOrNull(offsets[8]);
-  object.descricao = reader.readStringOrNull(offsets[9]);
-  object.empresaId = reader.readStringOrNull(offsets[10]);
-  object.estoqueEncomendado = reader.readLong(offsets[11]);
-  object.estoqueMinimo = reader.readLong(offsets[12]);
-  object.estoqueReservado = reader.readLong(offsets[13]);
-  object.excluidoEm = reader.readDateTimeOrNull(offsets[14]);
-  object.fornecedor = reader.readString(offsets[15]);
-  object.fotos = reader.readStringList(offsets[16]) ?? [];
+  object.atributosJson = reader.readStringOrNull(offsets[5]);
+  object.bootstrapGeneration = reader.readLong(offsets[6]);
+  object.categoria = reader.readString(offsets[7]);
+  object.codigoBarras = reader.readStringOrNull(offsets[8]);
+  object.cor = reader.readStringOrNull(offsets[9]);
+  object.descricao = reader.readStringOrNull(offsets[10]);
+  object.empresaId = reader.readStringOrNull(offsets[11]);
+  object.estoqueEncomendado = reader.readLong(offsets[12]);
+  object.estoqueMinimo = reader.readLong(offsets[13]);
+  object.estoqueReservado = reader.readLong(offsets[14]);
+  object.excluidoEm = reader.readDateTimeOrNull(offsets[15]);
+  object.fornecedor = reader.readString(offsets[16]);
+  object.fotos = reader.readStringList(offsets[17]) ?? [];
   object.id = id;
-  object.imagemUrl = reader.readStringOrNull(offsets[17]);
-  object.modelo = reader.readStringOrNull(offsets[18]);
-  object.nome = reader.readString(offsets[19]);
-  object.pendingDelete = reader.readBool(offsets[20]);
-  object.precoAvista = reader.readDoubleOrNull(offsets[21]);
-  object.precoCusto = reader.readDouble(offsets[22]);
-  object.precoPromocional = reader.readDoubleOrNull(offsets[23]);
-  object.previsaoEntregaEm = reader.readDateTimeOrNull(offsets[24]);
-  object.produtoPaiId = reader.readStringOrNull(offsets[25]);
-  object.promocaoAte = reader.readDateTimeOrNull(offsets[26]);
-  object.quantidadeEstoque = reader.readLong(offsets[27]);
-  object.rowVersion = reader.readLong(offsets[28]);
-  object.sku = reader.readStringOrNull(offsets[29]);
-  object.slug = reader.readStringOrNull(offsets[30]);
-  object.supabaseId = reader.readStringOrNull(offsets[31]);
-  object.syncPending = reader.readBool(offsets[32]);
-  object.syncRevision = reader.readLong(offsets[33]);
-  object.valorVenda = reader.readDouble(offsets[34]);
+  object.imagemUrl = reader.readStringOrNull(offsets[18]);
+  object.modelo = reader.readStringOrNull(offsets[19]);
+  object.nome = reader.readString(offsets[20]);
+  object.pendingDelete = reader.readBool(offsets[21]);
+  object.precoAvista = reader.readDoubleOrNull(offsets[22]);
+  object.precoCusto = reader.readDouble(offsets[23]);
+  object.precoPromocional = reader.readDoubleOrNull(offsets[24]);
+  object.previsaoEntregaEm = reader.readDateTimeOrNull(offsets[25]);
+  object.produtoPaiId = reader.readStringOrNull(offsets[26]);
+  object.promocaoAte = reader.readDateTimeOrNull(offsets[27]);
+  object.quantidadeEstoque = reader.readLong(offsets[28]);
+  object.rowVersion = reader.readLong(offsets[29]);
+  object.sku = reader.readStringOrNull(offsets[30]);
+  object.slug = reader.readStringOrNull(offsets[31]);
+  object.supabaseId = reader.readStringOrNull(offsets[32]);
+  object.syncPending = reader.readBool(offsets[33]);
+  object.syncRevision = reader.readLong(offsets[34]);
+  object.valorVenda = reader.readDouble(offsets[35]);
   return object;
 }
 
@@ -433,11 +446,11 @@ P _produtoLocalDeserializeProp<P>(
     case 4:
       return (reader.readBool(offset)) as P;
     case 5:
-      return (reader.readLong(offset)) as P;
-    case 6:
-      return (reader.readString(offset)) as P;
-    case 7:
       return (reader.readStringOrNull(offset)) as P;
+    case 6:
+      return (reader.readLong(offset)) as P;
+    case 7:
+      return (reader.readString(offset)) as P;
     case 8:
       return (reader.readStringOrNull(offset)) as P;
     case 9:
@@ -445,52 +458,54 @@ P _produtoLocalDeserializeProp<P>(
     case 10:
       return (reader.readStringOrNull(offset)) as P;
     case 11:
-      return (reader.readLong(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 12:
       return (reader.readLong(offset)) as P;
     case 13:
       return (reader.readLong(offset)) as P;
     case 14:
-      return (reader.readDateTimeOrNull(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 15:
-      return (reader.readString(offset)) as P;
+      return (reader.readDateTimeOrNull(offset)) as P;
     case 16:
-      return (reader.readStringList(offset) ?? []) as P;
+      return (reader.readString(offset)) as P;
     case 17:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readStringList(offset) ?? []) as P;
     case 18:
       return (reader.readStringOrNull(offset)) as P;
     case 19:
-      return (reader.readString(offset)) as P;
-    case 20:
-      return (reader.readBool(offset)) as P;
-    case 21:
-      return (reader.readDoubleOrNull(offset)) as P;
-    case 22:
-      return (reader.readDouble(offset)) as P;
-    case 23:
-      return (reader.readDoubleOrNull(offset)) as P;
-    case 24:
-      return (reader.readDateTimeOrNull(offset)) as P;
-    case 25:
       return (reader.readStringOrNull(offset)) as P;
-    case 26:
+    case 20:
+      return (reader.readString(offset)) as P;
+    case 21:
+      return (reader.readBool(offset)) as P;
+    case 22:
+      return (reader.readDoubleOrNull(offset)) as P;
+    case 23:
+      return (reader.readDouble(offset)) as P;
+    case 24:
+      return (reader.readDoubleOrNull(offset)) as P;
+    case 25:
       return (reader.readDateTimeOrNull(offset)) as P;
+    case 26:
+      return (reader.readStringOrNull(offset)) as P;
     case 27:
-      return (reader.readLong(offset)) as P;
+      return (reader.readDateTimeOrNull(offset)) as P;
     case 28:
       return (reader.readLong(offset)) as P;
     case 29:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 30:
       return (reader.readStringOrNull(offset)) as P;
     case 31:
       return (reader.readStringOrNull(offset)) as P;
     case 32:
-      return (reader.readBool(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 33:
-      return (reader.readLong(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 34:
+      return (reader.readLong(offset)) as P;
+    case 35:
       return (reader.readDouble(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -999,6 +1014,160 @@ extension ProdutoLocalQueryFilter
       return query.addFilterCondition(FilterCondition.equalTo(
         property: r'ativo',
         value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      atributosJsonIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'atributosJson',
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      atributosJsonIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'atributosJson',
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      atributosJsonEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'atributosJson',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      atributosJsonGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'atributosJson',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      atributosJsonLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'atributosJson',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      atributosJsonBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'atributosJson',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      atributosJsonStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'atributosJson',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      atributosJsonEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'atributosJson',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      atributosJsonContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'atributosJson',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      atributosJsonMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'atributosJson',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      atributosJsonIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'atributosJson',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterFilterCondition>
+      atributosJsonIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'atributosJson',
+        value: '',
       ));
     });
   }
@@ -4221,6 +4390,19 @@ extension ProdutoLocalQuerySortBy
     });
   }
 
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> sortByAtributosJson() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'atributosJson', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy>
+      sortByAtributosJsonDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'atributosJson', Sort.desc);
+    });
+  }
+
   QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy>
       sortByBootstrapGeneration() {
     return QueryBuilder.apply(this, (query) {
@@ -4663,6 +4845,19 @@ extension ProdutoLocalQuerySortThenBy
     });
   }
 
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy> thenByAtributosJson() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'atributosJson', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy>
+      thenByAtributosJsonDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'atributosJson', Sort.desc);
+    });
+  }
+
   QueryBuilder<ProdutoLocal, ProdutoLocal, QAfterSortBy>
       thenByBootstrapGeneration() {
     return QueryBuilder.apply(this, (query) {
@@ -5084,6 +5279,14 @@ extension ProdutoLocalQueryWhereDistinct
     });
   }
 
+  QueryBuilder<ProdutoLocal, ProdutoLocal, QDistinct> distinctByAtributosJson(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'atributosJson',
+          caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<ProdutoLocal, ProdutoLocal, QDistinct>
       distinctByBootstrapGeneration() {
     return QueryBuilder.apply(this, (query) {
@@ -5323,6 +5526,13 @@ extension ProdutoLocalQueryProperty
   QueryBuilder<ProdutoLocal, bool, QQueryOperations> ativoProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'ativo');
+    });
+  }
+
+  QueryBuilder<ProdutoLocal, String?, QQueryOperations>
+      atributosJsonProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'atributosJson');
     });
   }
 

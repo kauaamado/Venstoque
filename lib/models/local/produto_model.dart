@@ -22,6 +22,7 @@ class ProdutoLocal {
   String fornecedor = '';
   String? cor;
   String? modelo;
+  String? atributosJson;
   String? sku;
   String? codigoBarras;
   String? produtoPaiId;

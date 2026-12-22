@@ -47,12 +47,24 @@ class SyncMutationQueue {
     bool includeStock = true,
     String? operation,
   }) async {
+    Map<String, dynamic> atributosMap = const {};
+    final rawAtributos = produto.atributosJson;
+    if (rawAtributos != null && rawAtributos.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawAtributos);
+        if (decoded is Map) {
+          atributosMap = Map<String, dynamic>.from(decoded);
+        }
+      } catch (_) {}
+    }
+
     final payload = <String, dynamic>{
       'nome': produto.nome,
       'categoria': produto.categoria,
       'fornecedor': produto.fornecedor,
       'cor': produto.cor,
       'modelo': produto.modelo,
+      'atributos': atributosMap,
       'sku': produto.sku,
       'codigo_barras': produto.codigoBarras,
       'produto_pai_id': produto.produtoPaiId,

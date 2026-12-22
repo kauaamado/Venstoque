@@ -73,6 +73,70 @@ void main() {
     expect(find.text('Qtd: 8'), findsOneWidget);
     expect(find.byIcon(Icons.inventory_2_outlined), findsOneWidget);
   });
+
+  testWidgets('aplica regra de exibição automática e permite filtrar por Cor',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final stock = _FakeStockProvider([
+      const ProdutoModel(
+        localId: 'p-1',
+        nome: 'Copo Térmico',
+        categoria: 'Copos e Cuias',
+        fornecedor: 'F1',
+        cor: 'Azul',
+        modelo: 'Stanley',
+        atributos: {
+          'marca': 'Stanley',
+          'capacidade': '1.200ml',
+          'estampa': 'Stitch',
+        },
+        precoCusto: 35,
+        valorVenda: 75,
+        quantidadeEstoque: 5,
+      ),
+      const ProdutoModel(
+        localId: 'p-2',
+        nome: 'Garrafa Térmica',
+        categoria: 'Garrafas',
+        fornecedor: 'F1',
+        cor: 'Rosa',
+        atributos: {'capacidade': '800ml'},
+        precoCusto: 30,
+        valorVenda: 60,
+        quantidadeEstoque: 3,
+      ),
+    ]);
+    final sync = SyncController(_FakeSyncGateway());
+    addTearDown(() {
+      stock.dispose();
+      sync.dispose();
+    });
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<StockProvider>.value(value: stock),
+          ChangeNotifierProvider<SyncController>.value(value: sync),
+        ],
+        child: const MaterialApp(home: StockManagementScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Filtra diretamente por Cor = Azul (terceiro dropdown: Categoria, Ordenar, Cor).
+    await tester.tap(find.byType(DropdownButtonFormField<String>).at(2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Azul').last);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Copo Térmico Stanley Azul 1.200ml Stitch'),
+      findsOneWidget,
+    );
+    expect(find.text('Garrafa Térmica Rosa 800ml'), findsNothing);
+  });
 }
 
 class _FakeStockProvider extends ChangeNotifier implements StockProvider {

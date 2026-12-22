@@ -1343,6 +1343,10 @@ class SyncService implements SyncGateway {
         final fotosList = rawFotos is List
             ? rawFotos.map((item) => item.toString()).toList()
             : <String>[];
+        final rawAtributos = row['atributos'];
+        final atributosJson = rawAtributos is Map && rawAtributos.isNotEmpty
+            ? jsonEncode(rawAtributos)
+            : null;
         final produto = current ?? ProdutoLocal();
         produto
           ..supabaseId = remoteId
@@ -1353,6 +1357,7 @@ class SyncService implements SyncGateway {
           ..fornecedor = _asString(row['fornecedor'])
           ..cor = _asNullableString(row['cor'])
           ..modelo = _asNullableString(row['modelo'])
+          ..atributosJson = atributosJson
           ..sku = _asNullableString(row['sku'])
           ..codigoBarras = _asNullableString(row['codigo_barras'])
           ..produtoPaiId = _asNullableString(row['produto_pai_id'])

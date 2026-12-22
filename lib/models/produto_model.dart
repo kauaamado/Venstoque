@@ -7,6 +7,7 @@ class ProdutoModel {
     required this.fornecedor,
     this.cor,
     this.modelo,
+    this.atributos = const {},
     this.sku,
     this.codigoBarras,
     this.produtoPaiId,
@@ -39,6 +40,7 @@ class ProdutoModel {
   final String fornecedor;
   final String? cor;
   final String? modelo;
+  final Map<String, String> atributos;
   final String? sku;
   final String? codigoBarras;
   final String? produtoPaiId;
@@ -73,11 +75,25 @@ class ProdutoModel {
     return text.isEmpty ? null : DateTime.tryParse(text);
   }
 
+  static Map<String, String> parseAttributes(dynamic raw) {
+    if (raw is! Map) return const {};
+    final parsed = <String, String>{};
+    raw.forEach((key, value) {
+      final k = key?.toString().trim() ?? '';
+      final v = value?.toString().trim() ?? '';
+      if (k.isNotEmpty && v.isNotEmpty) {
+        parsed[k] = v;
+      }
+    });
+    return Map<String, String>.unmodifiable(parsed);
+  }
+
   factory ProdutoModel.fromMap(Map<String, dynamic> map) {
     final rawFotos = map['fotos'];
     final fotosList = rawFotos is List
         ? rawFotos.map((e) => e.toString()).toList()
         : const <String>[];
+    final atributosMap = parseAttributes(map['atributos']);
 
     return ProdutoModel(
       localId: map['local_id']?.toString(),
@@ -87,6 +103,7 @@ class ProdutoModel {
       fornecedor: map['fornecedor']?.toString() ?? '',
       cor: map['cor']?.toString(),
       modelo: map['modelo']?.toString(),
+      atributos: atributosMap,
       sku: map['sku']?.toString(),
       codigoBarras: map['codigo_barras']?.toString(),
       produtoPaiId: map['produto_pai_id']?.toString(),
@@ -121,6 +138,7 @@ class ProdutoModel {
       'fornecedor': fornecedor,
       if (cor != null) 'cor': cor,
       if (modelo != null) 'modelo': modelo,
+      if (atributos.isNotEmpty) 'atributos': atributos,
       if (sku != null) 'sku': sku,
       if (codigoBarras != null) 'codigo_barras': codigoBarras,
       if (produtoPaiId != null) 'produto_pai_id': produtoPaiId,
