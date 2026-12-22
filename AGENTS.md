@@ -5,6 +5,19 @@ repositório como fonte de verdade. `README.md`, `context.md`,
 `CONTEXTO-CODEX.md` e `MEMORY.md` documentam decisões e contexto, mas podem
 ficar desatualizados; confirme o estado no código e no Git antes de agir.
 
+## Rigor factual (regra obrigatória)
+
+- **Nunca invente, suponha ou preencha lacunas** com informações não verificadas
+  (valores, datas, nomes, IDs, status de banco, comportamento de API, resultados
+  de testes, linhas de código ou causas de erro).
+- **Toda afirmação deve ter base e fundamento verificáveis** no código real,
+  saída de comando/consulta executada nesta sessão, log ou fonte oficial.
+- Quando uma informação não puder ser confirmada, declare explicitamente que
+  não foi verificada ou que é desconhecida, explique o que falta para confirmar
+  e pergunte ao usuário em vez de estimar ou deduzir como fato.
+- Nunca afirme que um comando, teste, migration ou correção funcionou sem ler e
+  confirmar a saída real da execução.
+
 ## Contexto de retomada
 
 O usuário retomou o projeto em 27/10/2026 após aproximadamente dois meses sem
